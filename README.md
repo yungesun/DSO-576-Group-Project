@@ -2,4 +2,5 @@
 Group project for DSO-576
 
 9.9.2026 (Ethan Sun): I uploaded a copy of this week's files to the repo as '03-frame'.  
-9.9.2026 (Ethan Sun): I finished part of the technical.md (which is MY responsibility as Role no.5) - DO NOT CHANGE ITS CONTENT!!!!
+9.9.2026 (Ethan Sun): I finished part of the technical.md (which is MY responsibility as Role no.5) - DO NOT CHANGE ITS CONTENT!!!!  
+9.10.2026 (Ethan Sun): I finished my technical.md and updated some of the contents in project_start.md.
