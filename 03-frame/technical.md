@@ -11,25 +11,26 @@ check; do not download everything or install infrastructure just to explore.
 
 ## Source and access
 
-- **Source name and original link:** [Source]
-- **Owner:** [Organization]
-- **Login, license, or access requirements:** [Requirements]
-- **Access or redistribution rules:** [Rules]
+- **Source name and original link:** Amazon Reviews 2023, hosted on Hugging Face
+- **Owner:** McAuley Lab
+- **Login, license, or access requirements:** No login was required to access and download the tested review file.
+- **Access or redistribution rules:** To be verified before project use.
 
 ## Available data
 
-- **Files, tables, or endpoints:** [What is available]
-- **Formats:** [CSV, Parquet, database table, API, or other]
-- **Coverage:** [People, places, events, or periods]
-- **What one row appears to represent:** [Likely grain]
-- **Documented scale:** [Rows, bytes, files, or unknown]
+- **Files, tables, or endpoints:** Category-level Amazon review files are available.  
+A Magazine Subscriptions review file was inspected as an access test.
+- **Formats:** The inspected review file is provided in JSON Lines (.jsonl) format and can be loaded with pandas.
+- **Coverage:** The inspected file contains Amazon Magazine Subscriptions reviews with ratings, review titles and text, product identifiers, user identifiers, timestamps, helpful votes, image information, and verified-purchase status.
+- **What one row appears to represent:** One user review associated with an Amazon product.
+- **Documented scale:** The inspected Magazine_Subscriptions.jsonl file is approximately 33.3 MB and loads as 71,497 rows and 10 columns. The entire raw data is as large as 275 GB.
 
 ## Smallest successful access check
 
-- **What I opened or downloaded:** [Smallest file, sample, table, or page]
-- **What succeeded:** [Observed result]
-- **What this check established:** [Access, format, grain, or coverage]
-- **What it did not establish:** [Limit]
+- **What I opened or downloaded:** Magazine_Subscriptions.jsonl, a 33.3 MB category-level review file from the Amazon Reviews 2023 dataset.
+- **What succeeded:** The file downloaded successfully and was loaded locally using pandas with **pd.read_json(..., lines=True)**. The resulting DataFrame contained 71,497 rows and 10 columns.
+- **What this check established:** Category-level review data can be accessed, downloaded, and parsed locally with pandas. The check also confirmed the available fields and the apparent row grain.
+- **What it did not establish:** This check did not establish whether the full dataset can or should be processed locally, whether other categories have identical technical characteristics, or which subset of the dataset will best support the team's eventual candidate Visions.
 
 ## Candidate Vision A - technical read
 
