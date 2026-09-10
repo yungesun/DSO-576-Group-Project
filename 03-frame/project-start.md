@@ -16,11 +16,11 @@ Our team is interested in the technology and internet industry because it is **i
 
 ## Candidate Vision A
 
-[Role] at [organization] must decide [decision].
+**Third-Party Seller Account Manager** at **Amazon Marketplace** must decide **which product listings in a specific category require urgent content and attribute updates** based on recurring customer feedback to reduce returns.
 
 ## Candidate Vision B
 
-[Role] at [organization] must decide [decision].
+**Search Quality & Relevance Product Manager** at **Amazon** must decide **which product listings have severe description-to-review mismatches** and **should be penalized or flagged in search ranking** to protect AI shopping agents and buyers.
 
 ## Side-by-side candidate assessment
 
@@ -48,9 +48,9 @@ Use one of these status labels: **Not started**, **In progress**, **Ready for te
 |---|---|---|
 | [`objectives.md`](objectives.md) | **Dania Park** | **Not started** |
 | [`alternatives.md`](alternatives.md) | **Chih-Yi Chen** | **Not started** |
-| [`data-fit.md`](data-fit.md) | **Hazel** | **Not started** |
+| [`data-fit.md`](data-fit.md) | **Hazel Yang** | **Not started** |
 | [`auxiliary.md`](auxiliary.md) | **Xiangyu Zheng** | **Not started** |
-| [`technical.md`](technical.md) | **Ethan Sun** | **In progress** |
+| [`technical.md`](technical.md) | **Ethan Sun** | **Complete** |
 | [`objections.md`](objections.md) | **Not applicable** | **Not applicable** |
 
 ## Team check
