@@ -4,15 +4,15 @@
 
 | Team name | GitHub repository |
 |---|---|
-| [Team name] | [Link to the team's private GitHub repository] |
+| **5G Analysts** | https://github.com/yungesun/DSO-576-Group-Project |
 
 ## Selected project area
 
-[Area]
+**Tech & Internet**
 
 ## Why our team is interested in it
 
-[Write 2-3 sentences.]
+Our team is interested in the technology and internet industry because it is **innovative, fast-growing, and highly driven by data**. This project gives us the opportunity to analyze real-world datasets, identify trends, and explore how companies use data to improve products, understand customers, and make strategic decisions. It also **connects directly to our interests in business analytics** and demonstrates how Python can solve practical problems in a rapidly evolving industry.
 
 ## Candidate Vision A
 
@@ -46,17 +46,17 @@ Use one of these status labels: **Not started**, **In progress**, **Ready for te
 
 | Role file | Owner | Status |
 |---|---|---|
-| [`objectives.md`](objectives.md) | [Name or GitHub username] | [Status] |
-| [`alternatives.md`](alternatives.md) | [Name or GitHub username] | [Status] |
-| [`data-fit.md`](data-fit.md) | [Name or GitHub username] | [Status] |
-| [`auxiliary.md`](auxiliary.md) | [Name or GitHub username] | [Status] |
-| [`technical.md`](technical.md) | [Name or GitHub username] | [Status] |
-| [`objections.md`](objections.md) | [Name or GitHub username] | [Status; use Not applicable for teams with fewer than six members] |
+| [`objectives.md`](objectives.md) | **Dania Park** | **Not started** |
+| [`alternatives.md`](alternatives.md) | **Chih-Yi Chen** | **Not started** |
+| [`data-fit.md`](data-fit.md) | **Hazel** | **Not started** |
+| [`auxiliary.md`](auxiliary.md) | **Xiangyu Zheng** | **Not started** |
+| [`technical.md`](technical.md) | **Ethan Sun** | **In progress** |
+| [`objections.md`](objections.md) | **Not applicable** | **Not applicable** |
 
 ## Team check
 
-- [ ] We added our team name and the correct private GitHub repository link.
-- [ ] We selected the area based first on genuine team interest.
+- [√] We added our team name and the correct private GitHub repository link.
+- [√] We selected the area based first on genuine team interest.
 - [ ] A and B are distinct candidate Visions within the same area.
 - [ ] The candidate comparison uses verified evidence rather than unsupported claims.
 - [ ] At least one data source opened, or we recorded the access blocker.
