@@ -3,14 +3,12 @@
 Replace each placeholder with one GitHub username, without an `@` symbol.
 Keep one username per line and delete unused lines.
 
-github-username-1
+daniapark01
 
-github-username-2
+Yi-093
 
-github-username-3
+HazelYang0105
 
-github-username-4
+taro126
 
-github-username-5
-
-github-username-6
+yungesun
