@@ -2,49 +2,49 @@
 
 ## Shared starting point
 
-- **Selected project area:** [Area]
-- **Candidate Vision A:** [Role] at [organization] must decide [decision].
-- **Candidate Vision B:** [Role] at [organization] must decide [decision].
-- **Core data source and original link:** [Source]
+- **Selected project area:** Amazon product-listing quality, scoped initially to the **Appliances** category.
+- **Candidate Vision A:** A Third-Party Seller Account Manager / Merchant Success Lead in the Amazon Marketplace Division must decide which third-party merchant accounts or high-volume product groups should receive automated recommendations to rewrite product descriptions and add missing attributes, with the goal of reducing product returns.
+- **Candidate Vision B:** A Search Quality & Relevance Product Manager in Amazon Retail / Core Shopping Experience must decide whether listings with severe description-to-review mismatches should be penalized in search ranking or referred for safety or quality review so customers and AI shopping agents are less likely to select unsuitable products.
+- **Core data source and original link:** McAuley Lab's [Amazon Reviews 2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023), with supporting documentation on the [project site](https://amazon-reviews-2023.github.io/).
 
 ## What the core data actually contains
 
-- **One row represents:** [Grain]
-- **People, places, events, and periods observed:** [Observed scope]
-- **Important identifiers:** [Columns]
-- **Important measures:** [Columns and units]
-- **Time coverage:** [Dates or periods]
-- **Known missingness or quality limits:** [Observed limitations]
+- **One row represents:** In a raw review file, one user review of an ASIN. In a metadata file, one product record keyed by `parent_asin`. The two grains are different and can be linked through the review's `parent_asin`.
+- **People, places, events, and periods observed:** Reviewers (`user_id`), products and product families (`asin`, `parent_asin`), review events, and listing metadata collected from Amazon. No customer or seller location is documented. The published Appliances subset contains about 1.8 million users, 94,300 reviewed items, and 2.1 million ratings.
+- **Important identifiers:** Review data: `user_id`, `asin`, and `parent_asin`. Metadata: `parent_asin`, `store`, `main_category`, and `categories`. `store` is a displayed store name, not a documented merchant-account identifier.
+- **Important measures:** Review `rating` (1.0-5.0), `helpful_vote` (count), `timestamp` (Unix time), and `verified_purchase` (Boolean); metadata `average_rating`, `rating_number`, and `price` (US dollars at crawl time). Textual/list fields include review `title`, `text`, and `images`, plus listing `title`, `features`, `description`, `details`, `images`, `videos`, and `bought_together`.
+- **Time coverage:** The full collection's review interactions run from May 1996 through September 2023. The documentation does not give a separate date range for Appliances. Product metadata and price are crawl-time snapshots, not a listing-change history.
+- **Known missingness or quality limits:** The authors explicitly note that some reviewed items lack metadata. The published example metadata row also demonstrates possible field-level gaps: empty `features`, `description`, and `categories`, a missing `price`, and `bought_together: None`. Metadata is organized at the parent-product level, while reviews retain both child `asin` and `parent_asin`; therefore variant-specific claims may be lost or mixed. Reviews are voluntary observations, not a representative survey, and the data contains no orders, units sold, returns, return reasons, seller-account IDs, listing edits, inventory, search exposure, clicks, conversions, or enforcement outcomes.
 
 ## Candidate Vision A
 
-- **Exact columns that could provide evidence:** [Columns]
-- **Decision-important information not observed:** [Missing information]
-- **What the data supports:** [Supported claim or analysis]
-- **What is only partly supported:** [Boundary]
-- **What is outside the data's scope:** [Unsupported claim]
-- **Association or causation:** [What can honestly be claimed and why]
+- **Exact columns that could provide evidence:** Join reviews to metadata on `parent_asin`. Use review `rating`, `title`, `text`, `helpful_vote`, `verified_purchase`, `timestamp`, and child `asin`; compare recurring review requirements with listing `title`, `features`, `description`, and `details`. Use `price`, `average_rating`, `rating_number`, `categories`, and `bought_together` as contextual or prioritization features. `store` may help describe displayed storefronts, but it cannot safely stand in for a merchant account without validation.
+- **Decision-important information not observed:** Actual seller/account ownership, account status, sales volume, revenue, return events and reasons, fulfillment method, customer contacts, listing-edit history, intervention cost, and outcomes after a recommendation. Consequently, neither “third-party” status nor “top-selling” products can be identified reliably from this source alone.
+- **What the data supports:** It can identify parent products whose reviews repeatedly mention an appliance requirement—such as dimensions, compatibility, voltage, noise, installation needs, or included parts—that is absent from or conflicts with the recorded `features`, `description`, or `details`. It can also rank products by transparent proxy signals such as number/share of low-rated verified-purchase reviews mentioning the mismatch, recency, helpful votes, and `rating_number`.
+- **What is only partly supported:** The data can produce listing-level rewrite candidates and possibly group them by `store`, but it cannot directly choose merchant accounts or high-sales categories. `rating_number` measures ratings, not purchases, and review complaints are not confirmed returns. Any account-level aggregation would require a verified mapping from products/store names to seller accounts.
+- **What is outside the data's scope:** Estimating return-rate reduction, sales lift, seller compliance, recommendation cost-effectiveness, or whether a seller caused a listing error.
+- **Association or causation:** Only descriptive associations are defensible—for example, listings missing an attribute may have a larger share of low-rated reviews that mention that attribute. The observational snapshot cannot establish that the omission caused dissatisfaction or returns, nor that rewriting the listing would reduce returns. A causal claim would require return data and a randomized or credible quasi-experimental evaluation of listing changes.
 
 ## Candidate Vision B
 
-- **Exact columns that could provide evidence:** [Columns]
-- **Decision-important information not observed:** [Missing information]
-- **What the data supports:** [Supported claim or analysis]
-- **What is only partly supported:** [Boundary]
-- **What is outside the data's scope:** [Unsupported claim]
-- **Association or causation:** [What can honestly be claimed and why]
+- **Exact columns that could provide evidence:** The same joined review and metadata fields can create mismatch indicators. Review `text`, `title`, `rating`, `verified_purchase`, `helpful_vote`, `timestamp`, and `asin` provide complaint content and strength; listing `title`, `features`, `description`, and `details` provide the claims to check; `average_rating`, `rating_number`, `price`, `categories`, images/videos, and `bought_together` provide context.
+- **Decision-important information not observed:** Search queries, impressions, ranking positions, clicks, purchases, substitutions, seller identity, current/live listing content, complaint investigations, policy violations, incident reports, recall matches, and safety-review labels or outcomes. The core data also does not observe whether an AI shopping agent interpreted a listing correctly.
+- **What the data supports:** It can flag products for human review when many credible reviews consistently contradict a listing claim or repeatedly describe an unstated requirement. It can generate auditable evidence bundles containing the listing field, review theme, counts, ratings, recency, and example review IDs. It can also surface candidate substitutes or complements for further study from category and `bought_together` data, although `bought_together` documents recommended bundles rather than actual co-purchases or product substitutability.
+- **What is only partly supported:** A mismatch score could support triage for quality review, but not an automatic search penalty or safety conclusion. Reviews can be stale, ambiguous, variant-specific, or unrelated to listing accuracy. Because metadata is a snapshot, a review may refer to a different version of the listing than the recorded description.
+- **What is outside the data's scope:** Measuring ranking effects, buyer protection, search relevance, AI-agent purchase quality, defect incidence, or safety risk. The data cannot verify that a complaint is true, that a product is defective, or that a listing violates Amazon policy.
+- **Association or causation:** The source supports associations between recorded listing content and review language/ratings. It cannot show that a mismatch caused a bad purchase or that demotion would improve customer outcomes. Evaluation would require search and purchase logs plus a controlled rollout or another defensible causal design.
 
 ## Comparison and open questions
 
-- **Which candidate fits the observed data better, and why:** [Comparison]
-- **What I checked in the source description or rows:** [Check]
-- **AI-generated hypotheses to investigate:** [Hypotheses, not facts]
-- **What remains uncertain:** [Uncertainty]
+- **Which candidate fits the observed data better, and why:** **Candidate B fits slightly better if its action is narrowed to “refer for human quality review,” not automatic demotion.** The core data directly supports product-level mismatch detection and evidence bundles. Candidate A's stated decision is account/category prioritization to reduce returns, but seller-account identity, sales, and returns are all absent. Both candidates therefore need auxiliary operational data before taking their proposed final actions.
+- **What I checked in the source description or rows:** I checked the official dataset card's category statistics, time coverage, review and metadata schemas, join keys, and displayed example rows. The card reports 571.54 million reviews across 33 domains overall and about 2.1 million ratings/94,300 reviewed items in Appliances. The example review confirms review text, rating, timestamp, helpfulness, purchase verification, child `asin`, and `parent_asin`; the example metadata row confirms listing fields and also shows empty/missing values. The card warns that some items lack metadata. Sources: [dataset card](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) and [project documentation](https://amazon-reviews-2023.github.io/).
+- **AI-generated hypotheses to investigate:** (1) Appliance listings with missing dimensions, voltage, compatibility, or installation details have more low-rated verified-purchase reviews mentioning those requirements. (2) Mismatch signals concentrated across several child ASINs are more reliable than signals confined to one variant. (3) Recency- and helpfulness-weighted mismatch counts improve human-review precision. (4) Adding the missing structured attribute reduces attribute-related returns. These are hypotheses, not findings from the checked source.
+- **What remains uncertain:** The Appliances-specific rates of missing metadata and fields; how often reviews can be matched to the correct historical listing/variant; whether `store` maps consistently to merchant accounts; whether `bought_together` is sufficiently populated and current; how to validate extracted review requirements; what mismatch threshold decision-makers would accept; and whether Amazon could provide seller, sales, returns, search, intervention, and safety-label data for evaluation.
 
 ## Before team synthesis
 
-- [ ] The project area and both candidate Vision statements appear at the top.
-- [ ] Both candidate Visions are investigated.
-- [ ] Claims name observed rows, fields, coverage, or source text.
-- [ ] Sourced facts are separated from AI hypotheses.
-- [ ] No claim goes beyond the observed data or verified sources.
+- [x] The project area and both candidate Vision statements appear at the top.
+- [x] Both candidate Visions are investigated.
+- [x] Claims name observed rows, fields, coverage, or source text.
+- [x] Sourced facts are separated from AI hypotheses.
+- [x] No claim goes beyond the observed data or verified sources.
