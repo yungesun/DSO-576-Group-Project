@@ -9,4 +9,4 @@ Group project for DSO-576
 
 9.11.2026 (Dania Park): Finished objectives.md. let me know if anything is wrong/needs changed!
 
-9.11.2026（Xiangyu Zheng): Finished auxiliaryary.md part.
+9.11.2026（Xiangyu Zheng): Finished auxiliary.md part.
