@@ -2,49 +2,47 @@
 
 ## Shared starting point
 
-- **Selected project area:** [Area]
-- **Candidate Vision A:** [Role] at [organization] must decide [decision].
-- **Candidate Vision B:** [Role] at [organization] must decide [decision].
+- **Selected project area:** Tech & Internet (Amazon Product-Listing Quality), scoped initially to the **Appliances** category.
+- **Candidate Vision A:** A **Third-Party Seller Account Manager / Merchant Success Lead** in the **Amazon Marketplace Division** must decide **which third-party merchant accounts or high-volume product groups should receive automated recommendations to rewrite product descriptions and add missing attributes**, with the goal of reducing product returns.
+- **Candidate Vision B:** A **Search Quality & Relevance Product Manager** in **Amazon Retail / Core Shopping Experience** must decide **whether listings with severe description-to-review mismatches should be penalized in search ranking or referred for safety or quality review** so customers and AI shopping agents are less likely to select unsuitable products.
 
 Investigate one promising addition for each candidate, not a long list.
 
 ## Candidate Vision A
 
-- **Decision-important input missing from the core data:** [Missing input]
-- **Promising source and original link:** [Source]
-- **Who collects or publishes it:** [Owner]
-- **Access, license, or redistribution rules:** [Rules]
-- **Likely grain and fields:** [One row per what; useful columns]
-- **How the team might obtain or connect it:** [Method]
-- **What new question it could make answerable:** [Question]
-- **What could fail:** [Coverage, join, cost, quality, or access risk]
-- **If real data is unavailable:** [Small synthetic example that demonstrates
-  mechanics without pretending to provide real evidence]
+- **Decision-important input missing from the core data:** Amazon Reviews 2023 does not contain confirmed return events, returned-unit counts, return reasons, order volume, seller-account IDs, or outcomes after a listing recommendation. Reviews can identify possible listing problems, but a complaint or low rating is not evidence that the item was returned. Without order and return counts, the team also cannot calculate a product-, category-, or seller-level return rate.
+- **Promising source and original link:** Amazon Selling Partner API return reports, documented in Amazon's [SP-API Seller Use Cases](https://developer-docs.amazon.com/sp-api/docs/sp-api-seller-use-cases). Relevant report types include `GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA` for FBA customer returns and seller-fulfilled returns reports such as `GET_FLAT_FILE_RETURNS_DATA_BY_RETURN_DATE` and `GET_FLAT_FILE_MFN_SKU_RETURN_ATTRIBUTES_REPORT`.
+- **Who collects or publishes it:** Amazon collects the operational return information and makes applicable reports available to authorized selling partners through Seller Central or the Selling Partner API.
+- **Access, license, or redistribution rules:** These are not public research files. Access is seller/account scoped and would require an authorized Amazon selling-partner account or permission from Amazon. The team should not request, store, or redistribute customer-level or commercially sensitive information without authorization. Exact SP-API authorization, retention, and redistribution requirements must be verified before use.
+- **Likely grain and fields:** The exact grain depends on the report selected. A useful return report would likely contain one returned item, return request, or SKU-level return record, with fields such as return date, seller SKU, ASIN or FNSKU, quantity, return status, disposition, and return reason where available. A separate sales or order denominator would still be needed to calculate a return rate. The exact schema must be confirmed from a successfully opened report rather than assumed.
+- **How the team might obtain or connect it:** If an authorized seller or Amazon stakeholder can provide a de-identified sample, first aggregate it to ASIN/SKU and time period. Attempt to connect it to the Amazon Reviews 2023 review and metadata tables through `asin` or `parent_asin`; connect to seller accounts only if a verified seller-ID-to-listing mapping is provided. Dates should be aligned because the review collection ends in September 2023 and the metadata is a crawl-time snapshot. The team should begin with a small Appliances sample rather than requesting a complete seller history.
+- **What new question it could make answerable:** Are products with repeated review-to-listing mismatches also associated with higher observed return rates or more returns coded as inaccurate description, compatibility, size, installation, or missing-parts problems? With a verified seller mapping and sales denominator, the addition could also help determine which seller accounts or high-volume product groups should receive listing-rewrite recommendations first.
+- **What could fail:** The class team may not receive access to private operational data. The return files may not include a compatible `parent_asin`, seller mapping, complete reason codes, or the order/sales denominator needed for return rates. Customers may choose vague or inaccurate return reasons, and many returned products may have no review. Variant and time mismatches could connect a return to the wrong listing snapshot. Even if listing mismatches and returns occur together, the observational data would not prove that rewriting the listing caused a reduction in returns.
+- **If real data is unavailable:** Create a clearly labeled synthetic table of approximately 50 Appliances products with `parent_asin`, synthetic seller ID, units sold, returned units, return reason, and listing-mismatch category. Use it only to demonstrate how return rates and prioritization rules would be calculated. Do not describe synthetic return rates, sellers, or results as evidence about Amazon.
 
 ## Candidate Vision B
 
-- **Decision-important input missing from the core data:** [Missing input]
-- **Promising source and original link:** [Source]
-- **Who collects or publishes it:** [Owner]
-- **Access, license, or redistribution rules:** [Rules]
-- **Likely grain and fields:** [One row per what; useful columns]
-- **How the team might obtain or connect it:** [Method]
-- **What new question it could make answerable:** [Question]
-- **What could fail:** [Coverage, join, cost, quality, or access risk]
-- **If real data is unavailable:** [Small synthetic example that demonstrates
-  mechanics without pretending to provide real evidence]
+- **Decision-important input missing from the core data:** Amazon Reviews 2023 does not observe customer search queries, query-result impressions, relevance judgments, ranking positions, clicks, substitutions, or the behavior of AI shopping agents. Therefore, review-to-description mismatches can support human triage but cannot show that a listing is irrelevant for a particular query or should be automatically demoted.
+- **Promising source and original link:** Amazon Science's public [Shopping Queries Dataset (ESCI)](https://github.com/amazon-science/esci-data). Amazon's [dataset overview](https://www.amazon.science/code-and-datasets/shopping-queries-dataset-a-large-scale-esci-benchmark-for-improving-product-search) explains that each query has up to 40 potentially relevant results with Exact, Substitute, Complement, or Irrelevant judgments.
+- **Who collects or publishes it:** Amazon Science publishes the dataset for research on semantic matching, query-product ranking, multiclass relevance classification, and substitute identification.
+- **Access, license, or redistribution rules:** The official repository is public and states that the project is licensed under the Apache License 2.0. The team should retain the license and NOTICE information, cite the dataset paper, and verify whether any separately downloaded dataset artifact has additional terms before redistributing it. Large data files should not be committed to the class Git repository.
+- **Likely grain and fields:** The examples table has one query-product pair per row, with fields including `query_id`, `query`, `query_locale`, `product_id`, `product_locale`, `esci_label`, split indicators, and small/large version indicators. The product table is one product per locale and `product_id`, with listing fields such as product title, description, bullet points, brand, color, and locale. `esci_label` represents Exact, Substitute, Complement, or Irrelevant relevance, not product quality or safety.
+- **How the team might obtain or connect it:** Download or inspect only a small U.S.-locale subset from the official repository. First test whether ESCI `product_id` matches Amazon Reviews 2023 `asin` or `parent_asin` for Appliances. If exact overlap is insufficient, test a small, manually reviewed match using title, brand, category, model, and description; record a match-confidence field and do not treat approximate matches as confirmed. Join reviews to Amazon Reviews 2023 metadata on `parent_asin`, then connect the verified products to ESCI query-product pairs.
+- **What new question it could make answerable:** For matched products, are listings with strong description-to-review mismatch signals also judged Substitute, Complement, or Irrelevant for relevant customer queries more often than similar listings without those signals? Which query terms describe decision-important appliance attributes that are missing from the listing text? The addition could support an offline relevance or human-review prioritization study; it would not by itself justify a live ranking penalty.
+- **What could fail:** The two public datasets may have little product-ID or Appliances-category overlap, different collection periods, or different listing versions. Approximate title matching can create false links. ESCI is a benchmark of query-product relevance rather than live Amazon traffic, current ranking behavior, defect incidence, safety outcomes, or AI-agent purchases. A product can be relevant to a query yet still have quality problems, or be irrelevant without having a defective listing. Search penalties would still require Amazon policy, live exposure/click/purchase data, and controlled evaluation.
+- **If real data is unavailable:** Create a clearly labeled synthetic table for approximately 50 query-product pairs containing synthetic query text, product ID, ESCI-style relevance label, missing-attribute indicator, and review-mismatch score. Use it to demonstrate an offline flagging or ranking-review workflow only. Do not present synthetic labels or outcomes as evidence about Amazon search.
 
 ## Comparison and open questions
 
-- **More promising addition and why:** [Comparison]
-- **What I checked:** [Sources or access checks]
-- **AI-generated hypotheses:** [Hypotheses, not facts]
-- **What remains uncertain:** [Uncertainty]
+- **More promising addition and why:** The ESCI addition for Candidate B is more immediately feasible for the course project because it is public, documented, licensed for reuse under Apache 2.0, and directly represents query-product relevance. Candidate A's return reports align more directly with its stated business outcome, but meaningful use depends on restricted seller data, a sales denominator, and a verified seller/listing mapping. If no authorized sample becomes available, Candidate A should be narrowed to generating listing-level recommendations rather than claiming that the recommendations will reduce return rates.
+- **What I checked:** I reviewed the Amazon Reviews 2023 limitations recorded in the team's `data-fit.md` and the access/format findings in `technical.md`. I also checked Amazon's official SP-API seller-use-case documentation, which lists FBA and seller-fulfilled return report types, and Amazon Science's official ESCI overview and GitHub repository, which document the query-product grain, four relevance labels, research tasks, and Apache 2.0 license. I did not access a private Seller Central return report or download the full ESCI dataset, so no claim is made that either auxiliary source currently joins to the Appliances subset.
+- **AI-generated hypotheses:** (1) Appliance listings with repeated complaints about dimensions, compatibility, voltage, installation, or included parts have higher attribute-related return rates. (2) A mismatch score weighted by verified purchase, recency, and helpful votes can identify useful listing-rewrite candidates. (3) Query terms that appear in ESCI but not in listing attributes help explain some non-Exact relevance judgments. (4) Combining review mismatch evidence with ESCI relevance labels improves human-review prioritization. These are hypotheses to test, not findings from the checked sources.
+- **What remains uncertain:** Whether the team can obtain any de-identified return data; which return report and fields would be available; whether units sold can be obtained as a denominator; whether seller IDs can be mapped to ASINs; how much exact ID and category overlap exists between ESCI and Amazon Reviews 2023 Appliances; whether the product text reflects comparable time periods; which mismatch threshold a stakeholder would accept; and whether the final action should be a seller recommendation, human quality review, or ranking experiment.
 
 ## Before team synthesis
 
-- [ ] The project area and both candidate Vision statements appear at the top.
-- [ ] Both candidate Visions are investigated.
-- [ ] Sources, ownership, access, and likely grain are recorded.
-- [ ] Sourced facts are separated from AI hypotheses.
-- [ ] Synthetic data is labeled as demonstration, never evidence.
+- [✓] The project area and both candidate Vision statements appear at the top.
+- [✓] Both candidate Visions are investigated.
+- [✓] Sources, ownership, access, and likely grain are recorded.
+- [✓] Sourced facts are separated from AI hypotheses.
+- [✓] Synthetic data is labeled as demonstration, never evidence.
