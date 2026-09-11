@@ -8,4 +8,5 @@ Group project for DSO-576
 9.10.2026 (Hazel Yang): Finished data_fit.md. And I will do further check tomorrow.
 
 9.11.2026 (Dania Park): Finished objectives.md. let me know if anything is wrong/needs changed!
+
 9.11.2026（Xiangyu Zheng): Finished auxiliaryary.md part.
