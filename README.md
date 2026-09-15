@@ -8,4 +8,5 @@ Group project for DSO-576
 9.11.2026 (Dania Park): Finished objectives.md. let me know if anything is wrong/needs changed!  
 9.11.2026（Xiangyu Zheng): Finished auxiliary.md part.  
 9.11.2026 (Ethan Sun): Updated members.md with ours usernames.  
-9.12.2026 (Ethan Sun): Finished project-start.md, I will submit it on 12:00 9.13.2026 Pacific Time. Feel free to text/email me if you think somewhere should be modified.
+9.12.2026 (Ethan Sun): Finished project-start.md, I will submit it on 12:00 9.13.2026 Pacific Time. Feel free to text/email me if you think somewhere should be modified.  
+9.15.2026 (Ethan Sun): Modified project-start.md according to professor's suggestion & feedback.
