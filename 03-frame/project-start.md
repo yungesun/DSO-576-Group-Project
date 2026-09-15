@@ -4,7 +4,7 @@
 
 | Team name | GitHub repository |
 |---|---|
-| **5G Analysts** | https://github.com/yungesun/DSO-576-Group-Project |
+| **5G Analysts** | https://github.com/yungesun/DSO-576-Group-Project.git |
 
 ## Selected project area
 
@@ -16,19 +16,19 @@ Our team is interested in the technology and internet industry because it is **i
 
 ## Candidate Vision A
 
-**Third-Party Seller Account Manager** at **Amazon Marketplace** must decide **which product listings in a specific category require urgent content and attribute updates** based on recurring customer feedback to reduce returns.
+A **Product Listing Quality Manager** at **Amazon** must decide **which product listings in a category should be prioritized for content and attribute updates** because recurring customer feedback reveals important information that is missing from or inconsistent with the listing.
 
 ## Candidate Vision B
 
-**Search Quality & Relevance Product Manager** at **Amazon** must decide **which product listings have severe description-to-review mismatches** and **should be penalized or flagged in search ranking** to protect AI shopping agents and buyers.
+A **Search Quality & Relevance Product Manager** at **Amazon** must decide **which product listings have severe description-to-review mismatches** and **should be penalized or flagged in search ranking** to protect AI shopping agents and buyers.
 
 ## Side-by-side candidate assessment
 
 | Assessment | Vision A | Vision B |
 |---|---|---|
-| Evidence found so far | Amazon has deployed generative AI tools used by 100,000+ selling partners to generate and enrich product listings, and provides seller return tools analyzing reviews and return reasons ([Amazon Generative AI Listing Tools](https://www.aboutamazon.com/news/innovation-at-amazon/amazon-generative-ai-powered-product-listings)). | Amazon publishes research on semantic query-product relevance (ESCI dataset) and uses customer reviews and listing metadata to power its AI shopping assistant Rufus ([Amazon Rufus Science](https://www.amazon.science/blog/the-technology-behind-amazons-genai-powered-shopping-assistant-rufus)). |
-| Core-data fit | **Weak to Partial:** The core dataset provides review feedback and listing metadata to identify missing attributes, but lacks merchant account IDs, sales volume, and return counts. | **Partial to Strong:** The core dataset directly supports linking review complaints to listing descriptions to generate mismatch evidence, though search queries and ranking logs are absent. |
-| Biggest risk | Without verified seller mappings, sales denominators, or return event logs, recommendations cannot be targeted by merchant account or proven to reduce returns. | Penalizing search rankings based on subjective or outdated reviews risks suppressing valid listings and hurting legitimate sellers (false positives). |
+| Evidence found so far | Amazon has deployed generative AI tools used by 100,000+ selling partners to generate and enrich product listings, and continuously enforces catalog and page quality standards ([Amazon Generative AI Listing Tools](https://www.aboutamazon.com/news/innovation-at-amazon/amazon-generative-ai-powered-product-listings)). | Amazon publishes research on semantic query-product relevance (ESCI dataset) and uses customer reviews and listing metadata to power its AI shopping assistant Rufus ([Amazon Rufus Science](https://www.amazon.science/blog/the-technology-behind-amazons-genai-powered-shopping-assistant-rufus)). |
+| Core-data fit | **Strong:** The core dataset provides full listing metadata (attributes, descriptions, specs) and customer reviews/ratings, directly enabling the detection of missing attributes or description contradictions. | **Partial to Strong:** The core dataset directly supports linking review complaints to listing descriptions to generate mismatch evidence, though live search queries and ranking logs are absent. |
+| Biggest risk | Text extraction noise (e.g., distinguishing genuine product attribute complaints from shipping/seller-service issues) could lead to false flags on well-described listings. | Penalizing search rankings based on subjective or outdated reviews risks suppressing valid listings and hurting legitimate sellers (false positives). |
 
 ## Core data source we confirmed we can access
 
@@ -36,9 +36,9 @@ Our team is interested in the technology and internet industry because it is **i
 
 ## Three questions we still need to resolve
 
-1. **Category Overlap & Scale:** Can we execute an efficient memory-friendly Pandas/SQL join between the `review_categories/` and `meta_categories/` files for the Appliances subset without exceeding local RAM limits?
-2. **Auxiliary Data Feasibility:** Can we join Amazon's public ESCI dataset with our Appliances subset to test search relevance (Vision B), or can we obtain/simulate de-identified return report metrics (Vision A)?
-3. **Action Threshold Definition:** What specific mismatch score or evidence threshold would justify flagging a listing for human quality review versus applying an automated search ranking penalty or seller recommendation?
+1. **Category Overlap & Scale:** Can we execute an efficient, memory-friendly Pandas or SQL join between `review_categories/` and `meta_categories/` files for the Appliances subset without exceeding local RAM limits?
+2. **Mismatch & Gap Scoring:** How can we algorithmically identify and score instances where customer reviews repeatedly highlight missing key specifications (e.g., dimensions, voltage) versus explicit contradictions?
+3. **Dashboard Actionability:** What specific evidence elements (e.g., review quotes, helpful votes, missing feature flags) must be surfaced in a Listing Quality Dashboard for a manager to confidently order a listing update?
 
 ## Role-file progress
 
