@@ -1,8 +1,13 @@
+from pathlib import Path
+
 import pandas as pd
 
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+
+
 df = pd.read_csv(
-    "/Users/xiaoyang/dso576/DSO-576-Group-Project/Appliances.csv",
+    SCRIPT_DIR / "data_sample.csv",
 )
 
 # Preserve df as the original and clean a copy.
@@ -172,10 +177,8 @@ print("Expected final rows:", expected_final_rows)
 print("Actual final rows:", final_rows)
 print("Row-count verification passed.")
 
-output_path = (
-      "/Users/xiaoyang/dso576/"
-      "DSO-576-Group-Project/appliances_cleaned.csv"
-  )
+# create a new CSV file with the cleaned data
+output_path = SCRIPT_DIR / "data_sample_cleaned.csv"
 
 df_clean.to_csv(
       output_path,
