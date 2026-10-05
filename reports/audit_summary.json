@@ -1,0 +1,181 @@
+{
+  "generated_at_utc": "2026-10-05T10:23:17.383863+00:00",
+  "cleaning_rules": {
+    "source_preservation": "Never modify the two downloaded .jsonl.gz files.",
+    "text": "Decode HTML entities, remove HTML tags/video placeholders, normalize Unicode to NFC, collapse whitespace, and trim edges; preserve case and meaning.",
+    "types": "Convert rating to float, helpful_vote/timestamp to integer, timestamp to UTC ISO-8601, and price to float when parseable.",
+    "valid_review": "Require nonblank parent_asin and text, rating 1-5, nonnegative helpful_vote, and a parseable timestamp.",
+    "duplicates": "Remove exact duplicate review rows only; repeated parent_asin values are expected because one product has many reviews.",
+    "merge": "Left join reviews to metadata on parent_asin; do not drop unmatched reviews during the audit.",
+    "missing_metadata": "Keep missing listing fields blank; do not invent title, description, specifications, store, or price."
+  },
+  "metadata": {
+    "source_file": "meta_Appliances.jsonl.gz",
+    "source_sha256": "5a94cffb9ec3be23e42b99643fcab5f48160b3c7a53835451c4457aadcdf9365",
+    "rows": 94327,
+    "invalid_json_rows": 0,
+    "missing_or_empty": {
+      "main_category": 4676,
+      "title": 9,
+      "average_rating": 0,
+      "rating_number": 0,
+      "features": 16543,
+      "description": 32172,
+      "price": 47601,
+      "images": 1,
+      "videos": 60624,
+      "store": 916,
+      "categories": 3285,
+      "details": 2010,
+      "parent_asin": 0,
+      "bought_together": 94327
+    },
+    "types": {
+      "main_category": {
+        "str": 89651,
+        "NoneType": 4676
+      },
+      "title": {
+        "str": 94327
+      },
+      "average_rating": {
+        "float": 94327
+      },
+      "rating_number": {
+        "int": 94327
+      },
+      "features": {
+        "list": 94327
+      },
+      "description": {
+        "list": 94327
+      },
+      "price": {
+        "NoneType": 47601,
+        "float": 46726
+      },
+      "images": {
+        "list": 94327
+      },
+      "videos": {
+        "list": 94327
+      },
+      "store": {
+        "str": 93411,
+        "NoneType": 916
+      },
+      "categories": {
+        "list": 94327
+      },
+      "details": {
+        "dict": 94327
+      },
+      "parent_asin": {
+        "str": 94327
+      },
+      "bought_together": {
+        "NoneType": 94327
+      }
+    },
+    "exact_duplicate_rows": 0,
+    "duplicate_parent_asin_rows": 0,
+    "invalid_average_rating": 0,
+    "invalid_rating_number": 0,
+    "invalid_price": 0,
+    "negative_price": 0,
+    "normalized_text_changes": {
+      "title": 284,
+      "store": 6
+    },
+    "unique_parent_asin": 94327
+  },
+  "reviews": {
+    "source_file": "Appliances.jsonl.gz",
+    "source_sha256": "150f209befceaa6f837abc997065b2d251034bbbda19bebc4ad56dac779730c2",
+    "rows": 2128605,
+    "invalid_json_rows": 0,
+    "missing_or_empty": {
+      "rating": 0,
+      "title": 0,
+      "text": 2065,
+      "images": 2043656,
+      "asin": 0,
+      "parent_asin": 0,
+      "user_id": 0,
+      "timestamp": 0,
+      "helpful_vote": 0,
+      "verified_purchase": 0
+    },
+    "types": {
+      "rating": {
+        "float": 2128605
+      },
+      "title": {
+        "str": 2128605
+      },
+      "text": {
+        "str": 2128605
+      },
+      "images": {
+        "list": 2128605
+      },
+      "asin": {
+        "str": 2128605
+      },
+      "parent_asin": {
+        "str": 2128605
+      },
+      "user_id": {
+        "str": 2128605
+      },
+      "timestamp": {
+        "int": 2128605
+      },
+      "helpful_vote": {
+        "int": 2128605
+      },
+      "verified_purchase": {
+        "bool": 2128605
+      }
+    },
+    "exact_duplicate_rows": 22656,
+    "duplicate_natural_key_rows": 22657,
+    "invalid_rating": 0,
+    "invalid_helpful_vote": 0,
+    "invalid_timestamp": 0,
+    "normalized_text_changes": {
+      "text": 566300,
+      "title": 23619
+    },
+    "verified_purchase_counts": {
+      "True": 2040064,
+      "False": 88541
+    },
+    "metadata_match_rows": 2128605,
+    "metadata_unmatched_rows": 0,
+    "text_empty_after_normalization": 2547,
+    "eligible_rows_before_dedup": 2126058,
+    "exact_duplicate_rows_removed_from_eligible": 22608,
+    "cleaned_rows_after_rules": 2103450,
+    "concern_counts": {
+      "installation_compatibility": 384226,
+      "missing_parts": 225330,
+      "leak_damage": 84003,
+      "dimensions_size_fit": 455043,
+      "noise": 70425,
+      "voltage_power": 15836
+    },
+    "unique_parent_asin": 94319,
+    "rating_min": 1.0,
+    "rating_max": 5.0,
+    "helpful_vote_min": 0,
+    "helpful_vote_max": 5704,
+    "review_date_min_utc": "2000-10-23T14:37:23+00:00",
+    "review_date_max_utc": "2023-09-12T16:29:17.016000+00:00",
+    "merge_relationship": "many review rows to one metadata row via parent_asin",
+    "merge_row_count_if_left_joined": 2128605,
+    "rows_removed_total": 25155,
+    "sample_selection": "Up to 50 matched, nonduplicate, valid, low-rated (1-2 star) reviews that contain at least one decision-relevant concern term. Cases are selected round-robin across six concern groups, with each group ranked deterministically by helpful votes, verified purchase status, lower rating, number of concern groups, then earlier source line."
+  },
+  "sample_rows": 50
+}
