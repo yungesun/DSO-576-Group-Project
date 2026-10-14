@@ -1,15 +1,84 @@
-# DSO-576-Group-Project
-Group project for DSO-576
+# Appliance Listing Quality Review Dashboard (Phase 2)
 
-9.9.2026 (Ethan Sun): I uploaded a copy of this week's files to the repo as '03-frame'.  
-9.9.2026 (Ethan Sun): I finished part of the technical.md (which is MY responsibility as Role no.5) - DO NOT CHANGE ITS CONTENT!!!!  
-9.10.2026 (Ethan Sun): I finished my technical.md and updated some of the contents in project_start.md.  
-9.10.2026 (Hazel Yang): Finished data_fit.md. And I will do further check tomorrow.  
-9.11.2026 (Dania Park): Finished objectives.md. let me know if anything is wrong/needs changed!  
-9.11.2026（Xiangyu Zheng): Finished auxiliary.md part.  
-9.11.2026 (Ethan Sun): Updated members.md with ours usernames.  
-9.12.2026 (Ethan Sun): Finished project-start.md, I will submit it on 12:00 9.13.2026 Pacific Time. Feel free to text/email me if you think somewhere should be modified.  
-9.15.2026 (Ethan Sun): Modified project-start.md according to professor's suggestion & feedback.  
-9.16.2026 (Ethan Sun): Finished the first draft of Phase 1 Deliverable - please have a look! (it is in the file folder [Phase 1 - Vision])  
-9.30.2026 (Ethan Sun): Reframed the Phase 1 Vision Deliverables based on Professor's feedbacks.  
-10.13.2026 (Ethan Sun): Added the instruction of our second deliverables
+**Course**: USC Marshall | DSO 576  
+**Team**: Dania Park, Chih-Yi Chen, Hazel Yang, Xiangyu Zheng, Ethan Sun  
+**Repository**: [github.com/yungesun/DSO-576-Group-Project](https://github.com/yungesun/DSO-576-Group-Project)
+
+---
+
+## 1. Overview & Phase 2 Deliverables
+
+This repository houses the build-ready artifacts for the Phase 3 MVP Dashboard:
+- `BUILD_SPEC.md`: The single canonical dashboard specification (Vision, Use Cases, Layout, Metrics, Acceptance Checks).
+- `module6_cleaning.py`: The reproducible data-cleaning and auditing pipeline producing the canonical dataset.
+- `cleaned_appliances_sample.csv`: A verified, 50-row stratified audit sample tracked on Git for quick local testing.
+- `src/backend_analysis.py`: Decoupled, reusable analytics functions powering the dashboard filters, prioritization tables, and dual evidence panels.
+
+---
+
+## 2. Repository Structure & Paths
+
+```text
+.
+├── BUILD_SPEC.md                 # Complete Phase 3 build specification
+├── README.md                     # Project overview and setup instructions
+├── requirements.txt              # Project dependencies
+├── module6_cleaning.py           # Data cleaning pipeline & row-reconciliation script
+├── cleaned_appliances_sample.csv # 50-row sample for zero-overhead testing
+├── test_backend.py               # Phase 2 acceptance verification script
+└── src/
+    └── backend_analysis.py       # Core analytics engine (importable module)
+```
+
+### Module Import Path
+The analytics engine lives inside `src/`. When importing from the repository root, use:
+
+```python
+from src.backend_analysis import (
+    load_cleaned_data,
+    filter_reviews,
+    get_prioritized_products,
+    get_listing_evidence,
+)
+```
+
+*(If running scripts directly inside `src/`, standard imports like `import backend_analysis` apply).*
+
+---
+
+## 3. Quick Start & Verification
+
+### Step 1: Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### Step 2: Run Backend Acceptance Test (Sample Mode)
+To run a fast acceptance test using the sample dataset without generating the full pickle:
+```bash
+python -c "from src.backend_analysis import load_cleaned_data, filter_reviews, get_prioritized_products; df = load_cleaned_data('cleaned_appliances_sample.csv'); filtered = filter_reviews(df); print(get_prioritized_products(df, filtered))"
+```
+
+### Step 3: Run Full Analysis Pipeline (Production Mode)
+1. Place raw Amazon Appliance datasets (`Appliances.jsonl`, `meta_Appliances.jsonl`) into the root directory.
+2. Run the cleaning pipeline to generate the full pickle file:
+   ```bash
+   python module6_cleaning.py
+   ```
+3. Run `test_backend.py` to verify full-scale aggregations:
+   ```bash
+   python test_backend.py
+   ```
+
+---
+
+## 4. Important Notes & Guidelines
+
+1. **Large Data Files (`.pkl` / `.jsonl`)**:
+   - `appliances_cleaned_full.pkl` and raw JSONL files must **not** be committed to GitHub. They are ignored via `.gitignore` to prevent repository bloat.
+   - For automated CI/CD and fresh-agent evaluation, always ensure `cleaned_appliances_sample.csv` remains committed on the `main` branch.
+2. **Decoupled Architecture Rule**:
+   - All analytical transformations and keyword filtering must remain in `src/backend_analysis.py`.
+   - The Phase 3 Streamlit application must strictly import these functions and avoid embedded aggregation logic.
+3. **Structured vs. Free-text Specifications**:
+   - If an attribute (e.g., dimensions) is missing from structured metadata, the backend marks it as `NOT FOUND IN DETAILS`. This represents a potential listing defect for catalog managers rather than a missing product record.
