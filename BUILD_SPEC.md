@@ -29,7 +29,7 @@
 * **Dashboard Shows**:
   * **REVIEW PRODUCT: ABC** split-screen comparison:
     * **LISTING SAYS**: Parsed specs from metadata. Highlights missing fields with red label `Dimensions: NOT FOUND IN DETAILS`.
-    * **CUSTOMERS SAY**: Top 3 verified customer quotes with high helpful votes (e.g., *"Actual width was 18 inches instead of 15..."*).
+    * **CUSTOMERS SAY**: Top 3 customer quotes matching the active filters, ranked by helpful votes. (e.g., *"Actual width was 18 inches instead of 15..."*).
     * **Evidence Summary**: `Evidence: 15 matching verified low-rated reviews. Total helpful votes: 50`.
 * **User Decides**:
   * Verifies the attribute omission and clicks `[+ ADD TO FIX SHORTLIST]` to export the listing to the catalog rectification queue.
