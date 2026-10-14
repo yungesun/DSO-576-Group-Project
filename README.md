@@ -11,4 +11,5 @@ Group project for DSO-576
 9.12.2026 (Ethan Sun): Finished project-start.md, I will submit it on 12:00 9.13.2026 Pacific Time. Feel free to text/email me if you think somewhere should be modified.  
 9.15.2026 (Ethan Sun): Modified project-start.md according to professor's suggestion & feedback.  
 9.16.2026 (Ethan Sun): Finished the first draft of Phase 1 Deliverable - please have a look! (it is in the file folder [Phase 1 - Vision])  
-9.30.2026 (Ethan Sun): Reframed the Phase 1 Vision Deliverables based on Professor's feedbacks.
+9.30.2026 (Ethan Sun): Reframed the Phase 1 Vision Deliverables based on Professor's feedbacks.  
+10.13.2026 (Ethan Sun): Added the instruction of our second deliverables
