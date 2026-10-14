@@ -215,5 +215,8 @@ def run_pipeline():
     print(f"  ✔ 成功导出 {len(final_50_sample)} 行审计样本至: {sample_output_filename}")
     print("\n🎉 清洗与审计流程执行完毕！")
 
+    df_merged.to_pickle("appliances_cleaned_full.pkl")
+    print("Full cleaned dataset exported successfully.")
+
 if __name__ == "__main__":
     run_pipeline()
