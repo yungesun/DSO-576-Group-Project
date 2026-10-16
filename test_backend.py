@@ -1,4 +1,4 @@
-from backend_analysis import (
+from src.backend_analysis import (
     load_cleaned_data,
     filter_reviews,
     get_prioritized_products,
