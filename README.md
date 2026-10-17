@@ -59,7 +59,7 @@ pip install -r requirements.txt
 ### Step 2: Run Backend Acceptance Test (Sample Mode)
 To run a fast acceptance test using the sample dataset without generating the full pickle:
 ```bash
-python -c "from src.backend_analysis import load_cleaned_data, filter_reviews, get_prioritized_products; df = load_cleaned_data('cleaned_appliances_sample.csv'); filtered = filter_reviews(df); print(get_prioritized_products(df, filtered))"
+python test_backend.py
 ```
 
 ### Step 3: Run Full Analysis Pipeline (Production Mode)
