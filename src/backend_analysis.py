@@ -138,8 +138,8 @@ def get_prioritized_products(
 
     # 排序: Matches 降序 -> Helpful V. 降序 -> Avg ★ 升序
     merged = merged.sort_values(
-        by=["Matches", "Helpful_V", "Avg ★"],
-        ascending=[False, False, True]
+    by=["Matches", "Helpful_V", "Avg ★", "parent_asin"],
+    ascending=[False, False, True, True]
     )
 
     output = merged[["parent_asin", "Product", "Avg ★", "Low-rated", "Matches", "Helpful_V"]].head(top_n)
