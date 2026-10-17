@@ -136,7 +136,7 @@ def get_prioritized_products(
     merged["Avg ★"] = merged["Avg_Rating"].round(1)
     merged["Low-rated"] = merged["Low_rated"]
 
-    # 排序: Matches 降序 -> Helpful V. 降序 -> Avg ★ 升序
+    # 排序: Matches 降序 -> Helpful V. 降序 -> Avg ★ 升序 -> parent_asin 升序
     merged = merged.sort_values(
     by=["Matches", "Helpful_V", "Avg ★", "parent_asin"],
     ascending=[False, False, True, True]
