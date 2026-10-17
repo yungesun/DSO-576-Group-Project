@@ -49,7 +49,21 @@ from src.backend_analysis import (
 
 ---
 
-## 3. Quick Start & Verification
+## 3. Data Strategy & Reproducibility (Dual-Track Architecture)
+
+To comply with course submission policies prohibiting large raw datasets on GitHub while satisfying the rubric requirement for a build-ready canonical workflow:
+
+1. **Evaluation & Testing Mode (Out-of-the-box)**:
+   - The repository directly tracks `cleaned_appliances_sample.csv` (a 50-row stratified sample covering baseline reviews, low ratings, high helpful votes, cleaned whitespace, and missing metadata edge cases).
+   - `test_backend.py` runs immediately on this sample without requiring any external file downloads or local preprocessing.
+
+2. **Full Production Mode (Local Reproduction)**:
+   - Raw course datasets (`Appliances.jsonl` and `meta_Appliances.jsonl`) are ignored by Git.
+   - Placing them in the project root and running `python module6_cleaning.py` reproduces `appliances_cleaned_full.pkl` locally with full row reconciliation (residual = 0).
+
+---
+
+## 4. Quick Start & Verification
 
 ### Step 1: Install Dependencies
 ```bash
@@ -57,7 +71,7 @@ pip install -r requirements.txt
 ```
 
 ### Step 2: Run Backend Acceptance Test (Sample Mode)
-To run a fast acceptance test using the sample dataset without generating the full pickle:
+Run the acceptance test script. It automatically detects the available dataset (falling back to `cleaned_appliances_sample.csv` when the full pickle is absent) and verifies all core metrics with assertions:
 ```bash
 python test_backend.py
 ```
@@ -75,7 +89,7 @@ python test_backend.py
 
 ---
 
-## 4. Important Notes & Guidelines
+## 5. Important Architecture & Design Rules
 
 1. **Large Data Files (`.pkl` / `.jsonl`)**:
    - `appliances_cleaned_full.pkl` and raw JSONL files must **not** be committed to GitHub. They are ignored via `.gitignore` to prevent repository bloat.
