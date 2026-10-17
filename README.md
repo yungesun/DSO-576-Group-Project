@@ -11,8 +11,10 @@
 This repository houses the build-ready artifacts for the Phase 3 MVP Dashboard:
 - `BUILD_SPEC.md`: The single canonical dashboard specification (Vision, Use Cases, Layout, Metrics, Acceptance Checks).
 - `module6_cleaning.py`: The reproducible data-cleaning and auditing pipeline producing the canonical dataset.
-- `cleaned_appliances_sample.csv`: A verified, 50-row stratified audit sample tracked on Git for quick local testing.
+- `cleaned_appliances_sample.csv`: A verified, 50-row stratified audit sample tracked on Git for zero-overhead grading and fast agent verification.
 - `src/backend_analysis.py`: Decoupled, reusable analytics functions powering the dashboard filters, prioritization tables, and dual evidence panels.
+- `test_backend.py`: Automated acceptance testing script with assertions verifying metric calculations, sorting, and edge cases.
+- `.gitignore`: Configured to exclude raw multi-hundred-megabyte JSONL files and local pickled datasets in accordance with course submission policy.
 
 ---
 
@@ -20,12 +22,13 @@ This repository houses the build-ready artifacts for the Phase 3 MVP Dashboard:
 
 ```text
 .
+├── .gitignore                    # Prevents raw files and pickles from git tracking
 ├── BUILD_SPEC.md                 # Complete Phase 3 build specification
 ├── README.md                     # Project overview and setup instructions
 ├── requirements.txt              # Project dependencies
 ├── module6_cleaning.py           # Data cleaning pipeline & row-reconciliation script
 ├── cleaned_appliances_sample.csv # 50-row sample for zero-overhead testing
-├── test_backend.py               # Phase 2 acceptance verification script
+├── test_backend.py               # Automated unit & acceptance verification script
 └── src/
     └── backend_analysis.py       # Core analytics engine (importable module)
 ```
