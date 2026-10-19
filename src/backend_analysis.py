@@ -25,9 +25,15 @@ CONCERN_KEYWORD_MAP: Dict[str, List[str]] = {
 }
 
 
-def load_cleaned_data(file_path: str = "appliances_cleaned_full.pkl") -> pd.DataFrame:
-    """Load the complete cleaned dataset for real analysis; pass the CSV sample explicitly for tests."""
-    path = Path(file_path)
+def load_cleaned_data(file_path: Optional[str] = None) -> pd.DataFrame:
+    """Use the local full dataset by default, with the sample as a fallback.
+
+    Explicit paths select a specific dataset and never silently fall back.
+    """
+    root = Path(__file__).resolve().parents[1]
+    path = Path(file_path) if file_path is not None else root / "appliances_cleaned_full.pkl"
+    if file_path is None and not path.exists():
+        path = root / "cleaned_appliances_sample.csv"
     if not path.exists():
         raise FileNotFoundError(
             f"Cannot find {path}. For a sample-only test, call "
@@ -48,6 +54,7 @@ def load_cleaned_data(file_path: str = "appliances_cleaned_full.pkl") -> pd.Data
     if missing:
         raise ValueError(f"Missing columns required by Phase 1 dashboard: {sorted(missing)}")
     df["rating"] = pd.to_numeric(df["rating"], errors="coerce")
+    df["store"] = df["store"].fillna("").astype(str).str.strip()
     df["helpful_vote"] = pd.to_numeric(df["helpful_vote"], errors="coerce").fillna(0).astype(int)
     df["verified_purchase"] = df["verified_purchase"].apply(
         lambda v: v is True or str(v).strip().lower() in ("true", "1", "t")
@@ -80,7 +87,7 @@ def filter_reviews(
     【对应手绘看板 Block 1: USER CONTROLS】
     根据业务规则过滤符合条件的评论底表
     """
-    filtered = df.copy()
+    filtered = df
 
     # 1. 评分过滤 (默认 <= 2 星)
     filtered = filtered[filtered["rating"] <= max_rating]
@@ -119,10 +126,9 @@ def get_prioritized_products(
         return pd.DataFrame(columns=["parent_asin", "Product", "Avg ★", "Low-rated", "Matches", "Helpful V."])
 
     # 1. 计算每个产品在基线全表中的低评数与平均分
-    baseline_stats = full_df.groupby("parent_asin").agg(
-        Avg_Rating=("rating", "mean"),
-        Low_rated=("rating", lambda s: (s <= 2.0).sum())
-    ).reset_index()
+    baseline_stats = full_df.groupby("parent_asin")["rating"].mean().rename("Avg_Rating").to_frame()
+    baseline_stats["Low_rated"] = full_df["rating"].le(2.0).groupby(full_df["parent_asin"]).sum()
+    baseline_stats = baseline_stats.reset_index()
 
     # 2. 计算命中了当前筛选条件的指标 (Matches & Helpful V.)
     matched_stats = filtered_df.groupby("parent_asin").agg(
@@ -133,7 +139,7 @@ def get_prioritized_products(
 
     # 3. 组合两表
     merged = pd.merge(matched_stats, baseline_stats, on="parent_asin", how="left")
-    merged["Avg ★"] = merged["Avg_Rating"].round(1)
+    merged["Avg ★"] = merged["Avg_Rating"]
     merged["Low-rated"] = merged["Low_rated"]
 
     # 排序: Matches 降序 -> Helpful V. 降序 -> Avg ★ 升序 -> parent_asin 升序
@@ -150,18 +156,18 @@ def _extract_spec_value(specs_dict: Dict[str, Any], candidate_keys: List[str]) -
     """Find a structured attribute; do not infer that it is absent from the whole listing."""
     for key, val in specs_dict.items():
         if any(c.lower() in str(key).lower() for c in candidate_keys):
-            if val is not None and str(val).strip():
+            if val is not None and not (isinstance(val, float) and pd.isna(val)) and str(val).strip() and val != [] and val != {}:
                 return str(val)
     return "NOT FOUND IN DETAILS"
 
 
-def _display_metadata(value: Any, max_chars: int = 500) -> str:
+def _display_metadata(value: Any) -> str:
     """Readable metadata for both CSV strings and pickle list/dict objects."""
     if value is None or (isinstance(value, float) and pd.isna(value)):
         return ""
     if isinstance(value, (list, dict)):
         value = json.dumps(value, ensure_ascii=False)
-    return str(value)[:max_chars]
+    return str(value)
 
 
 def get_listing_evidence(
