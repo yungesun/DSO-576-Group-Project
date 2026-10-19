@@ -1,4 +1,34 @@
-# Appliance Listing Quality Review Dashboard (Phase 2)
+# Appliance Listing Quality Review Dashboard
+
+## Run the Phase 3 dashboard
+
+```bash
+pip install -r requirements.txt
+python module6_cleaning.py
+python -m streamlit run app.py
+```
+
+On Windows, use `py` if `python` is unavailable, or activate a Python virtual environment first.
+Before starting the dashboard, run `python module6_cleaning.py` with both
+`Appliances.jsonl` and `meta_Appliances.jsonl` in this directory. The dashboard
+requires the resulting `appliances_cleaned_full.pkl` and displays its review count;
+it does not silently substitute the sample. The backend loader prefers the full
+dataset and falls back to the sample only when called without an explicit path.
+
+Apply filters to refresh the top ten priority listings, select a row to compare
+listing attributes with matching customer reviews, and add products to the fix shortlist.
+Shortlist entries are unique per product and concern and persist during the browser
+session. Download the CSV to retain them after the session ends.
+
+Run backend checks with `python test_backend.py`. For dashboard integration checks,
+install `pytest` and run `python -m pytest test_backend.py test_dashboard.py`.
+These checks exercise Streamlit interactions, empty results, duplicate additions,
+export schema, baseline calculations, deterministic sorting, and missing attributes.
+
+Run `python verify_full_dataset.py` for full-data validation across all six concerns,
+both rating thresholds, and both verified-purchase settings. It requires the full
+pickle and writes `full_dataset_validation.json`. The raw-data cleaning audit is
+saved in `full_dataset_cleaning.log` for this build.
 
 **Course**: USC Marshall | DSO 576  
 **Team**: Dania Park, Chih-Yi Chen, Hazel Yang, Xiangyu Zheng, Ethan Sun  
