@@ -10,6 +10,7 @@ Add your name and what you will audit. Choose a different scope from your teamma
 | --- | --- | --- | --- |
 | Ethan Sun | User Controls - Concern Dropdown Filter (`Dimensions`) | `Matches` metric in `get_prioritized_products()` | Audited the regex pattern coverage in `backend_analysis.py` for dimension concerns (symbol-based measurements) and verified through independent unit tests that multi-keyword matches do not double-count toward defect aggregation. |
 | Hazel Yang | Listing-versus-customer evidence panel (`Dimensions`) | `Helpful V.` in `get_prioritized_products()` | Audited semantic relevance rather than regex coverage: reproduced a capacity complaint misclassified as a dimension discrepancy, traced a package-dimensions relabeling issue, independently recalculated the helpful-vote total, and tested active-filter exclusions. |
+| Aubrey Zheng | Fix shortlist — deduplication and CSV export | Shortlist item count and 7 exported catalog fields | Audited `app.py` shortlist state, duplicate detection, and CSV generation. Verified that the same `parent_asin` and `concern` combination cannot be added twice, while the same product under a different concern remains allowed. Independently confirmed that the CSV exports exactly `parent_asin`, `product_title`, `store`, `concern`, `matches`, `helpful_votes`, and `date_added` in the required order, without an index column, and that the download button is disabled when the shortlist is empty. No defect was found, so no change request was submitted. |
 
 ## Requests
 
