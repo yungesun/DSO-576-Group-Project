@@ -10,6 +10,7 @@ Add your name and what you will audit. Choose a different scope from your teamma
 | --- | --- | --- | --- |
 | Ethan Sun | User Controls - Concern Dropdown Filter (`Dimensions`) | `Matches` metric in `get_prioritized_products()` | Audited the regex pattern coverage in `backend_analysis.py` for dimension concerns (symbol-based measurements) and verified through independent unit tests that multi-keyword matches do not double-count toward defect aggregation. |
 | Hazel Yang | Listing-versus-customer evidence panel (`Dimensions`) | `Helpful V.` in `get_prioritized_products()` | Audited semantic relevance rather than regex coverage: reproduced a capacity complaint misclassified as a dimension discrepancy, traced a package-dimensions relabeling issue, independently recalculated the helpful-vote total, and tested active-filter exclusions. |
+| Chih-Yi Chen (Yi) | Brand Dropdown — `get_filter_options()` | `total_helpful_votes` in `get_listing_evidence()` | Independently tested brand options, six concern categories, and helpful-vote aggregation. Both isolated tests passed. |
 
 ## Requests
 
@@ -60,5 +61,20 @@ Copy this block for each actionable finding and choose a unique ID. Reference th
 - Requested change: Separate package dimensions, product dimensions, fit/compatibility, and capacity, or add contextual classification rules for generic `size`/`fit` matches. Return and display the exact metadata key (for example, `Package Dimensions`) rather than labeling every value `Dimensions`.
 - Verification check and expected result: Re-run the default filters on the committed sample. The capacity review for `B07RX7P8Z1` should either be excluded from Dimensions results or be categorized as capacity; if package measurements are displayed, the panel should label them `Package Dimensions`. Confirm that `B07ZYXTWM1` still renders `Dimensions: NOT FOUND IN DETAILS` without crashing.
 - Implementation commit and verification result, if resolved:
+
+### AUDIT-03 Brand capitalization consistency in dropdown options
+
+- Author: Chih-Yi Chen (Yi)
+- Status: potential improvement — not a confirmed defect
+- App version or commit checked: `main` (`a4170a7`)
+- Feature or number and its intended behavior or definition: Brand Dropdown — `get_filter_options()`. The dropdown should display distinct brand options plus `All`.
+- Inputs and steps to reproduce: Test `Samsung`, `LG`, `Samsung`, `Whirlpool`, `  LG  `, empty string, and None using `test_module9_yi.py`.
+- Expected result: `['All', 'LG', 'Samsung', 'Whirlpool']` and six concern categories.
+- Actual result: Both isolated tests passed. Case-insensitive brand normalization was not tested.
+- Evidence: `src/backend_analysis.py`, `get_filter_options()`, and `test_module9_yi.py`.
+- Likely cause and remaining uncertainty: Brand capitalization is not normalized. It is unknown whether inconsistent capitalization exists in the dataset.
+- Requested change: Consider normalizing brand capitalization if inconsistent values are found.
+- Verification check and expected result: Test `Samsung`, `samsung`, and ` Samsung ` to verify consistent dropdown options.
+- Implementation commit and verification result, if resolved: Not implemented; pending team review.
 
 Record findings without undoing a teammate's work. Mark a request resolved only after verifying the change.
