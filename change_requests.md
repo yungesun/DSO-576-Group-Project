@@ -11,6 +11,7 @@ Add your name and what you will audit. Choose a different scope from your teamma
 | Ethan Sun | User Controls - Concern Dropdown Filter (`Dimensions`) | `Matches` metric in `get_prioritized_products()` | Audited the regex pattern coverage in `backend_analysis.py` for dimension concerns (symbol-based measurements) and verified through independent unit tests that multi-keyword matches do not double-count toward defect aggregation. |
 | Hazel Yang | Listing-versus-customer evidence panel (`Dimensions`) | `Helpful V.` in `get_prioritized_products()` | Audited semantic relevance rather than regex coverage: reproduced a capacity complaint misclassified as a dimension discrepancy, traced a package-dimensions relabeling issue, independently recalculated the helpful-vote total, and tested active-filter exclusions. |
 | Chih-Yi Chen (Yi) | Brand Dropdown — `get_filter_options()` | `total_helpful_votes` in `get_listing_evidence()` | Independently tested brand options, six concern categories, and helpful-vote aggregation. Both isolated tests passed. |
+
 ## Requests
 
 Copy this block for each actionable finding and choose a unique ID. Reference that ID in your individual audit. A check that finds no defect belongs in your audit; do not invent a bug to fill a request.
@@ -67,14 +68,13 @@ Copy this block for each actionable finding and choose a unique ID. Reference th
 - Status: potential improvement — not a confirmed defect
 - App version or commit checked: `main` (`a4170a7`)
 - Feature or number and its intended behavior or definition: Brand Dropdown — `get_filter_options()`. The dropdown should display distinct brand options plus `All`.
-- Inputs and steps to reproduce: Test brand values `Samsung`, `LG`, `Samsung`, `Whirlpool`, `  LG  `, empty string, and None using `test_module9_yi.py`.
+- Inputs and steps to reproduce: Test `Samsung`, `LG`, `Samsung`, `Whirlpool`, `  LG  `, empty string, and None using `test_module9_yi.py`.
 - Expected result: `['All', 'LG', 'Samsung', 'Whirlpool']` and six concern categories.
-- Actual result: The test passed and matched the expected output. Case-insensitive brand normalization was not tested.
+- Actual result: Both isolated tests passed. Case-insensitive brand normalization was not tested.
 - Evidence: `src/backend_analysis.py`, `get_filter_options()`, and `test_module9_yi.py`.
-- Likely cause, if established, and remaining uncertainty: Brand capitalization is not normalized. It is unknown whether inconsistent capitalization exists in the dataset.
+- Likely cause and remaining uncertainty: Brand capitalization is not normalized. It is unknown whether inconsistent capitalization exists in the dataset.
 - Requested change: Consider normalizing brand capitalization if inconsistent values are found.
 - Verification check and expected result: Test `Samsung`, `samsung`, and ` Samsung ` to verify consistent dropdown options.
 - Implementation commit and verification result, if resolved: Not implemented; pending team review.
-
 
 Record findings without undoing a teammate's work. Mark a request resolved only after verifying the change.
