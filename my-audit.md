@@ -35,7 +35,7 @@ The intended user is an Amazon appliance product-listing quality manager who ide
 ## 4. Findings and requested changes
 **Potential issue to investigate (not yet confirmed):** `get_filter_options()` treats case variants such as `Samsung` and `samsung` as different brands. Determine whether brand normalization is required before filing a change request. No confirmed defect is claimed from the source review alone.
 
-**Team change-request reference:** CR-YI-01 (potential improvement, not a confirmed defect).
+**Team change-request reference:** AUDIT-03 (potential improvement, not a confirmed defect).
 
 ## 5. Personal contribution and AI use
 I selected distinct audit targets to avoid duplicating teammates' work, defined the expected outputs for small cases, and reviewed the relevant code paths. AI helped draft a reproducible test script and organize this report. I executed the tests and verified that both results matched the expected outputs.
