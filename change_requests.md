@@ -9,6 +9,7 @@ Add your name and what you will audit. Choose a different scope from your teamma
 | Author | Feature | Number | Distinct scope or new evidence |
 | --- | --- | --- | --- |
 | Ethan Sun | User Controls - Concern Dropdown Filter (`Dimensions`) | `Matches` metric in `get_prioritized_products()` | Audited the regex pattern coverage in `backend_analysis.py` for dimension concerns (symbol-based measurements) and verified through independent unit tests that multi-keyword matches do not double-count toward defect aggregation. |
+| Hazel Yang | Listing-versus-customer evidence panel (`Dimensions`) | `Helpful V.` in `get_prioritized_products()` | Audited semantic relevance rather than regex coverage: reproduced a capacity complaint misclassified as a dimension discrepancy, traced a package-dimensions relabeling issue, independently recalculated the helpful-vote total, and tested active-filter exclusions. |
 
 ## Requests
 
@@ -35,6 +36,29 @@ Copy this block for each actionable finding and choose a unique ID. Reference th
 - Verification check and expected result:
   - Run a unit test feeding reviews with `"Item was 18\" instead of advertised"` and `"Tray is 12x14"`.
   - Expected result: Both rows are captured by `filter_reviews(df, concern="Dimensions")`.
+- Implementation commit and verification result, if resolved:
+
+### AUDIT-02 Dimensions evidence conflates capacity complaints with package dimensions
+
+- Author: Hazel Yang
+- Status: open
+- App version or commit checked: `a4170a768f01306c1eb2e77065a1b0049dd6f75f` on `main` (October 25, 2026; repo: https://github.com/yungesun/DSO-576-Group-Project)
+- Feature or number and its intended behavior or definition: Feature: the Dimensions concern filter and listing-versus-customer evidence panel. A matched review should discuss a product/listing dimension that is semantically comparable with the structured dimension value displayed beside it.
+- Inputs and steps to reproduce:
+  1. Load `cleaned_appliances_sample.csv` with `load_cleaned_data()`.
+  2. Run `filter_reviews(df, concern="Dimensions", max_rating=2.0, verified_only=True, brand="All")`.
+  3. Run `get_prioritized_products(df, filtered)` and select product `B07RX7P8Z1`, the highest-priority result in the committed 50-row sample.
+  4. Inspect `get_listing_evidence(df, "B07RX7P8Z1", filtered_df=filtered)` or the corresponding Streamlit evidence panel.
+- Expected result: The matched review should describe a product dimension that can reasonably be compared with the displayed structured Dimensions value, and the panel should preserve the source metadata key.
+- Actual result: The one-star review describes how much coffee the reusable capsule holds, matching only because it uses the broad word “Size.” The panel compares that capacity complaint with `5.59 x 5.12 x 2.56 inches`, sourced from `Package Dimensions`, while relabeling the value as generic `Dimensions`. The comparison therefore suggests a listing discrepancy that the evidence does not establish.
+- Evidence (including file, function, and relevant lines if code was checked):
+  - `src/backend_analysis.py`, `filter_reviews()` lines 79–110: the Dimensions pattern includes broad `size` and `fit` terms.
+  - `src/backend_analysis.py`, `get_listing_evidence()`: the evidence lookup returns the structured value used in the panel.
+  - `app.py` lines 79–103: the selected review and listing evidence are rendered together.
+  - For `B07RX7P8Z1`, the filtered output contains one matched review with 14 helpful votes; the review concerns capsule capacity, while the displayed value originates from `Package Dimensions`.
+- Likely cause, if established, and remaining uncertainty: Broad concern keywords collapse several concepts—physical product dimensions, package dimensions, fit/compatibility, and capacity—into one category, and the evidence panel removes the source metadata key. It remains uncertain how often this occurs in the unavailable full production dataset.
+- Requested change: Separate package dimensions, product dimensions, fit/compatibility, and capacity, or add contextual classification rules for generic `size`/`fit` matches. Return and display the exact metadata key (for example, `Package Dimensions`) rather than labeling every value `Dimensions`.
+- Verification check and expected result: Re-run the default filters on the committed sample. The capacity review for `B07RX7P8Z1` should either be excluded from Dimensions results or be categorized as capacity; if package measurements are displayed, the panel should label them `Package Dimensions`. Confirm that `B07ZYXTWM1` still renders `Dimensions: NOT FOUND IN DETAILS` without crashing.
 - Implementation commit and verification result, if resolved:
 
 Record findings without undoing a teammate's work. Mark a request resolved only after verifying the change.
