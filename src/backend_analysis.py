@@ -233,3 +233,16 @@ def get_listing_evidence(
             "total_helpful_votes": int(concern_reviews["helpful_vote"].sum()),
         },
     }
+def get_concern_breakdown(filtered_df: pd.DataFrame) -> pd.DataFrame:
+    """Count keyword-matching reviews per concern without changing the input."""
+    texts = filtered_df.get("text", pd.Series(dtype="str")).fillna("").astype(str)
+    counts = []
+    for concern, keywords in CONCERN_KEYWORD_MAP.items():
+        pattern = r"\b(?:" + "|".join(re.escape(k) for k in keywords) + r")\b"
+        counts.append({
+            "Concern": concern,
+            "Reviews": int(texts.str.contains(
+                pattern, case=False, regex=True, na=False
+            ).sum()),
+        })
+    return pd.DataFrame(counts, columns=["Concern", "Reviews"])
