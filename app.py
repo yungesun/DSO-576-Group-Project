@@ -54,6 +54,23 @@ def main():
     active = st.session_state.active_filters
     matched = analysis.filter_reviews(data, **active)
     products = analysis.get_prioritized_products(data, matched)
+    with st.expander("Complaint patterns and priority overview", expanded=True):
+        chart_left, chart_right = st.columns(2)
+        with chart_left:
+            st.markdown("**Keyword categories in matching reviews**")
+            breakdown = analysis.get_concern_breakdown(matched)
+            st.bar_chart(
+                breakdown, x="Concern", y="Reviews", horizontal=True,
+                x_label="Matching reviews", y_label="Keyword category",
+            )
+            st.caption("Active filters apply, including Concern. Categories overlap; counts are not additive.")
+        with chart_right:
+            st.markdown("**Top 10 listings: complaint volume vs. helpful votes**")
+            if products.empty:
+                st.caption("No matching products to plot.")
+            else:
+                st.scatter_chart(products, x="Matches", y="Helpful V.", size="Low-rated")
+                st.caption("Each point is a listing. Larger bubbles indicate more low-rated reviews overall.")
     st.subheader("2 · Products matching your filters")
     st.caption(f"Active concern: {active['concern']} · Rating ≤ {active['max_rating']} ★ · "
                f"{'Verified purchases' if active['verified_only'] else 'All purchases'} · Brand: {active['brand']}")
