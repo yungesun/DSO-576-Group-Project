@@ -25,9 +25,18 @@ def main():
     st.title("Appliance Listing Quality Review")
     st.caption("Prioritize recurring customer concerns, compare listing claims, and queue catalog updates.")
     try:
-        dataset = Path(__file__).resolve().parent / "appliances_cleaned_full.pkl"
-        if not dataset.exists():
-            raise FileNotFoundError("Full dataset not found. Run python module6_cleaning.py first.")
+        base_dir = Path(__file__).resolve().parent
+        full_dataset = base_dir / "appliances_cleaned_full.pkl"
+        deploy_dataset = base_dir / "appliances_cleaned_deploy.pkl"
+
+        # 优先读取本地全量文件；若不存在（如云端环境），自动平滑降级至轻量部署包
+        if full_dataset.exists():
+            dataset = full_dataset
+        elif deploy_dataset.exists():
+            dataset = deploy_dataset
+        else:
+            raise FileNotFoundError("No dataset found. Ensure appliances_cleaned_deploy.pkl is committed.")
+
         data = load_data(str(dataset), dataset.stat().st_mtime_ns)
     except (FileNotFoundError, ValueError) as exc:
         st.error(str(exc))
