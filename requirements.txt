@@ -2,8 +2,7 @@
 # Python Version: >=3.10
 
 pandas>=2.0.0
-streamlit>=1.49.0,<2
+streamlit>=1.40.0,<2
 numpy>=1.24.0
 pyarrow>=12.0.0
-ipykernel>=6.20.0
-jupyter>=1.0.0
+altair>=5.0.0
