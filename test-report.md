@@ -2,7 +2,7 @@
 
 Branch: `cleaning_HazelYang`
 
-Commit: pending local homework commit
+Tested implementation commit: `f692696`
 
 Command to run the tests:
 
