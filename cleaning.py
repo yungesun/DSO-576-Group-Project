@@ -1,189 +1,150 @@
+"""Cleaning pipeline for the Amazon Appliances review data."""
+
 from pathlib import Path
 
 import pandas as pd
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+DEFAULT_INPUT = SCRIPT_DIR / "data_sample.csv"
+DEFAULT_OUTPUT = SCRIPT_DIR / "data_sample_cleaned.csv"
+
+REQUIRED_COLUMNS = {"title", "text", "user_id", "asin", "timestamp"}
+TEXT_COLUMNS = ("title", "text")
+DUPLICATE_COLUMNS = ("user_id", "asin", "_original_timestamp")
 
 
-df = pd.read_csv(
-    SCRIPT_DIR / "data_sample.csv",
-)
-
-# Preserve df as the original and clean a copy.
-df_clean = df.copy()
-initial_rows = len(df_clean)
-
-
-# 4. Convert timestamp to datetime.
-original_timestamp = df_clean["timestamp"].copy()
-
-df_clean["timestamp"] = pd.to_datetime(
-    df_clean["timestamp"],
-    unit="ms",
-    utc=True,
-    errors="coerce",
-)
-
-failed_timestamp_conversions = (
-    original_timestamp.notna() & df_clean["timestamp"].isna()
-).sum()
-
-
-# 5. Standardize text and title columns.
-text_columns = ["title", "text"]
-
-for column in text_columns:
-    df_clean[f"{column}_standardized"] = (
-        df_clean[column]
-        .astype("string")
+def _standardize_text(series: pd.Series) -> pd.Series:
+    """Normalize Unicode and whitespace while preserving missing values."""
+    return (
+        series.astype("string")
         .str.normalize("NFKC")
         .str.replace(r"\s+", " ", regex=True)
         .str.strip()
-        # .str.casefold()
+        .replace("", pd.NA)
     )
 
-# Convert empty standardized results to missing values.
-for column in text_columns:
-    standardized = f"{column}_standardized"
-    df_clean[standardized] = df_clean[standardized].replace("", pd.NA)
 
+def clean_reviews(
+    reviews: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, int]]:
+    """Clean reviews and return the cleaned data, audit report, and metrics.
 
-# 6. Identify duplicates using user_id, asin, and timestamp.
-duplicate_columns = ["user_id", "asin", "timestamp"]
+    Duplicate reviews are identified from the source values of ``user_id``,
+    ``asin``, and ``timestamp``. This matters when malformed timestamps are
+    coerced to ``NaT``: distinct malformed values must not become duplicates.
+    """
+    missing_columns = sorted(REQUIRED_COLUMNS.difference(reviews.columns))
+    if missing_columns:
+        raise ValueError(f"Missing required columns: {', '.join(missing_columns)}")
 
-duplicate_group_mask = df_clean.duplicated(
-    subset=duplicate_columns,
-    keep=False,
-)
+    cleaned = reviews.copy(deep=True)
+    initial_rows = len(cleaned)
 
-duplicate_rows = (
-    df_clean.loc[duplicate_group_mask]
-    .sort_values(duplicate_columns)
-)
+    original_timestamp = cleaned["timestamp"].copy()
+    cleaned["timestamp"] = pd.to_datetime(
+        original_timestamp,
+        unit="ms",
+        utc=True,
+        errors="coerce",
+    )
+    failed_timestamp_conversions = int(
+        (original_timestamp.notna() & cleaned["timestamp"].isna()).sum()
+    )
 
-rows_in_duplicate_groups = int(duplicate_group_mask.sum())
-number_of_duplicate_groups = (
-    duplicate_rows[duplicate_columns]
-    .drop_duplicates()
-    .shape[0]
-)
+    for column in TEXT_COLUMNS:
+        cleaned[f"{column}_standardized"] = _standardize_text(cleaned[column])
 
-print("Rows in duplicate groups:", rows_in_duplicate_groups)
-print("Number of duplicate groups:", number_of_duplicate_groups)
-print(duplicate_rows.head(20).to_string(index=False))
+    # Keep the source timestamp solely for duplicate detection. Using the
+    # converted column would treat every invalid timestamp as the same NaT.
+    cleaned["_original_timestamp"] = original_timestamp
+    rows_before_duplicates = len(cleaned)
+    cleaned = cleaned.drop_duplicates(
+        subset=list(DUPLICATE_COLUMNS),
+        keep="first",
+    ).copy()
+    duplicates_removed = rows_before_duplicates - len(cleaned)
+    rows_after_duplicates = len(cleaned)
 
-# Remove additional duplicates while retaining the first occurrence.
-rows_before_duplicates = len(df_clean)
+    missing_text_mask = cleaned["text_standardized"].isna()
+    missing_text_removed = int(missing_text_mask.sum())
+    cleaned = cleaned.loc[~missing_text_mask].copy()
+    rows_after_missing_text = len(cleaned)
 
-df_clean = df_clean.drop_duplicates(
-    subset=duplicate_columns,
-    keep="first",
-).copy()
+    one_character_mask = cleaned["text_standardized"].str.len().eq(1).fillna(False)
+    one_character_removed = int(one_character_mask.sum())
+    cleaned = cleaned.loc[~one_character_mask].copy()
+    final_rows = len(cleaned)
 
-duplicates_removed = rows_before_duplicates - len(df_clean)
-rows_after_duplicates = len(df_clean)
+    cleaned = cleaned.drop(columns="_original_timestamp")
 
-print("Duplicate rows removed:", duplicates_removed)
-print("Rows before:", rows_before_duplicates)
-print("Rows after:", rows_after_duplicates)
+    expected_final_rows = (
+        initial_rows
+        - duplicates_removed
+        - missing_text_removed
+        - one_character_removed
+    )
+    if final_rows != expected_final_rows:
+        raise AssertionError(
+            f"Row-count reconciliation failed: expected {expected_final_rows}, "
+            f"found {final_rows}"
+        )
 
-
-# 7. Remove rows with missing or empty text.
-missing_text_mask = (
-    df_clean["text"].isna()
-    | df_clean["text"].astype("string").str.strip().eq("")
-)
-
-missing_text_rows = df_clean.loc[missing_text_mask]
-missing_text_removed = int(missing_text_mask.sum())
-
-print("Rows without usable text:", missing_text_removed)
-print(missing_text_rows.head(20).to_string(index=False))
-
-rows_before_missing_text = len(df_clean)
-df_clean = df_clean.loc[~missing_text_mask].copy()
-rows_after_missing_text = len(df_clean)
-
-print("Rows with missing or empty text removed:", missing_text_removed)
-print("Rows before:", rows_before_missing_text)
-print("Rows after:", rows_after_missing_text)
-
-
-# 8. Remove reviews containing only one character.
-review_text_length = (
-    df_clean["text"]
-    .astype("string")
-    .str.strip()
-    .str.len()
-)
-
-one_character_review = review_text_length.eq(1).fillna(False)
-one_character_rows = df_clean.loc[one_character_review]
-one_character_removed = int(one_character_review.sum())
-
-print("One-character review rows:")
-print(one_character_rows.head(20).to_string(index=False))
-
-rows_before_one_character = len(df_clean)
-df_clean = df_clean.loc[~one_character_review].copy()
-final_rows = len(df_clean)
-
-print("Short text rows removed:", one_character_removed)
-print("Rows before:", rows_before_one_character)
-print("Rows after:", final_rows)
-
-
-# 9. Verify that the calculated row counts reconcile.
-expected_final_rows = (
-    initial_rows
-    - duplicates_removed
-    - missing_text_removed
-    - one_character_removed
-)
-
-assert final_rows == expected_final_rows
-
-cleaning_report = pd.DataFrame(
-    {
-        "step": [
-            "Initial data",
-            "Duplicate removal",
-            "Missing/blank text removal",
-            "One-character review removal",
-            "Final data",
-        ],
-        "rows_removed": [
-            0,
-            duplicates_removed,
-            missing_text_removed,
-            one_character_removed,
-            0,
-        ],
-        "rows_remaining": [
-            initial_rows,
-            rows_after_duplicates,
-            rows_after_missing_text,
-            final_rows,
-            final_rows,
-        ],
+    report = pd.DataFrame(
+        {
+            "step": [
+                "Initial data",
+                "Duplicate removal",
+                "Missing/blank text removal",
+                "One-character review removal",
+                "Final data",
+            ],
+            "rows_removed": [
+                0,
+                duplicates_removed,
+                missing_text_removed,
+                one_character_removed,
+                0,
+            ],
+            "rows_remaining": [
+                initial_rows,
+                rows_after_duplicates,
+                rows_after_missing_text,
+                final_rows,
+                final_rows,
+            ],
+        }
+    )
+    metrics = {
+        "initial_rows": initial_rows,
+        "duplicates_removed": duplicates_removed,
+        "missing_text_removed": missing_text_removed,
+        "one_character_removed": one_character_removed,
+        "failed_timestamp_conversions": failed_timestamp_conversions,
+        "final_rows": final_rows,
     }
-)
+    return cleaned, report, metrics
 
-print("\nCleaning report:")
-print(cleaning_report.to_string(index=False))
-print("\nFailed timestamp conversions:", failed_timestamp_conversions)
-print("Expected final rows:", expected_final_rows)
-print("Actual final rows:", final_rows)
-print("Row-count verification passed.")
 
-# create a new CSV file with the cleaned data
-output_path = SCRIPT_DIR / "data_sample_cleaned.csv"
+def clean_file(
+    input_path: Path | str = DEFAULT_INPUT,
+    output_path: Path | str = DEFAULT_OUTPUT,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, int]]:
+    """Clean one CSV file and save the result."""
+    reviews = pd.read_csv(input_path)
+    cleaned, report, metrics = clean_reviews(reviews)
+    cleaned.to_csv(output_path, index=False)
+    return cleaned, report, metrics
 
-df_clean.to_csv(
-      output_path,
-      index=False
-  )
 
-print("Cleaned CSV saved to:", output_path)
-print("Rows saved:", len(df_clean))
+def main() -> None:
+    cleaned, report, metrics = clean_file()
+    print("Cleaning report:")
+    print(report.to_string(index=False))
+    print("\nFailed timestamp conversions:", metrics["failed_timestamp_conversions"])
+    print("Cleaned CSV saved to:", DEFAULT_OUTPUT)
+    print("Rows saved:", len(cleaned))
+
+
+if __name__ == "__main__":
+    main()
