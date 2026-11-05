@@ -1,131 +1,96 @@
 # Appliance Listing Quality Review Dashboard
 
-## Run the Phase 3 dashboard
+An analytical triage application built with Streamlit for e-commerce catalog managers to detect discrepancies between product listing claims and actual customer feedback, prioritize high-risk appliance listings, and generate actionable fix shortlists.
 
+## 1. Project Links & Deliverables
+
+* **Live Deployed App**: [https://dso-576-group-project-azsww9kxd3hj3swzkhdfk4.streamlit.app/](https://dso-576-group-project-azsww9kxd3hj3swzkhdfk4.streamlit.app/)
+* **Demo Walkthrough Video**: [https://youtu.be/f1VFMhQ17NU](https://youtu.be/f1VFMhQ17NU)  
+Reminder: please change the resolution to **720p** manually via YouTube video setting.
+* **GitHub Repository**: [https://github.com/yungesun/DSO-576-Group-Project](https://github.com/yungesun/DSO-576-Group-Project)
+
+## 2. Intended Users & Decisions
+
+* **Target Users**: Amazon product listing quality managers, e-commerce catalog operations teams, and product triage analysts.
+* **Decision Context**: Product titles and listing specifications often promise capabilities or dimensions that diverge from actual user experience. Managers must decide:
+  1. Which customer defect categories (e.g., Dimensions, Installation, Voltage, Noise) represent the largest volume of negative sentiment across brands.
+  2. Which specific appliance ASINs should be prioritized first for listing page revisions, specification corrections, or vendor quality outreach.
+  3. Which customer evidence and verified reviews substantiate listing updates before queuing them into an official resolution pipeline.
+
+## 3. Core Features & Workflow
+
+The application operates across two dedicated views:
+
+1. **User Controls & Multi-Criteria Filtering**:
+   * Filter by **Concern Category** (Dimensions, Installation, Voltage, Noise, Leak & Damage, Missing Parts).
+   * Filter by **Rating Threshold** ($\le 2\star$ focus), **Verified Purchase status**, and **Brand selection**.
+2. **Tab 1: Defect Patterns & Analytics (Macro View)**:
+   * **Keyword Concern Breakdown**: Bar chart displaying the volume of matching reviews per concern category (accounting for multi-label overlap).
+   * **Top-N Brand Distribution**: Dynamic chart identifying brands with the highest complaint concentration.
+   * **Listing-Concern Heatmap**: Cross-matrix comparing the top 10 prioritized listings (#1 through #10) across all 6 concern categories to spot systemic versus product-specific flaws.
+3. **Tab 2: Listing Quality Triage (Micro Action View)**:
+   * **Prioritization Table**: Listings ranked based on matching review counts, low ratings ($\le 2\star$), and review helpfulness votes.
+   * **Side-by-Side Comparison**: Direct juxtaposition of *Listing Says* (title, features, specifications) versus *Customers Say* (review quotes, ratings, and helpful votes).
+   * **Action Shortlist & CSV Export**: One-click button to stage flagged listings into a persistent shortlist with duplicate prevention and downloadable CSV export for catalog remediation.
+
+## 4. Local Run Instructions
+
+### Prerequisites
+* Python 3.10 to 3.12 installed.
+**Get the Code (Choose Option A or B)**:
+   - **Option A (Manual Download - Recommended for quick run)**:
+     Visit the repository page on GitHub, click the green **Code** button, and select **Download ZIP**. Extract the downloaded ZIP archive.
+   - - **Option B (Git Clone)**:
+  Clone the repository from [GitHub Repository](https://github.com/yungesun/DSO-576-Group-Project.git):
+  ```bash
+  git clone https://github.com/yungesun/DSO-576-Group-Project.git
+
+---
+
+### Option A: Quick Start (Recommended)
+The repository comes bundled with `appliances_cleaned_deploy.pkl` (10,000 sampled reviews) so you can test the interactive dashboard immediately:
 ```bash
-pip install -r requirements.txt
-python module6_cleaning.py
-python -m streamlit run app.py
+streamlit run app.py
 ```
-
-On Windows, use `py` if `python` is unavailable, or activate a Python virtual environment first.
-Before starting the dashboard, run `python module6_cleaning.py` with both
-`Appliances.jsonl` and `meta_Appliances.jsonl` in this directory. The dashboard
-requires the resulting `appliances_cleaned_full.pkl` and displays its review count;
-it does not silently substitute the sample. The backend loader prefers the full
-dataset and falls back to the sample only when called without an explicit path.
-
-Apply filters to refresh the top ten priority listings, select a row to compare
-listing attributes with matching customer reviews, and add products to the fix shortlist.
-Shortlist entries are unique per product and concern and persist during the browser
-session. Download the CSV to retain them after the session ends.
-
-Run backend checks with `python test_backend.py`. For dashboard integration checks,
-install `pytest` and run `python -m pytest test_backend.py test_dashboard.py`.
-These checks exercise Streamlit interactions, empty results, duplicate additions,
-export schema, baseline calculations, deterministic sorting, and missing attributes.
-
-Run `python verify_full_dataset.py` for full-data validation across all six concerns,
-both rating thresholds, and both verified-purchase settings. It requires the full
-pickle and writes `full_dataset_validation.json`. The raw-data cleaning audit is
-saved in `full_dataset_cleaning.log` for this build.
-
-**Course**: USC Marshall | DSO 576  
-**Team**: Dania Park, Chih-Yi Chen, Hazel Yang, Xiangyu Zheng, Ethan Sun  
-**Repository**: [github.com/yungesun/DSO-576-Group-Project](https://github.com/yungesun/DSO-576-Group-Project)
+*(Or run `python -m streamlit run app.py`)*
 
 ---
 
-## 1. Overview & Phase 2 Deliverables
+### Option B: Full 2.1M Pipeline Reproduction (End-to-End)
+To reproduce the full analysis on the complete 2.1M review dataset from raw sources:
 
-This repository houses the build-ready artifacts for the Phase 3 MVP Dashboard:
-- `BUILD_SPEC.md`: The single canonical dashboard specification (Vision, Use Cases, Layout, Metrics, Acceptance Checks).
-- `module6_cleaning.py`: The reproducible data-cleaning and auditing pipeline producing the canonical dataset.
-- `cleaned_appliances_sample.csv`: A verified, 50-row stratified audit sample tracked on Git for zero-overhead grading and fast agent verification.
-- `src/backend_analysis.py`: Decoupled, reusable analytics functions powering the dashboard filters, prioritization tables, and dual evidence panels.
-- `test_backend.py`: Automated acceptance testing script with assertions verifying metric calculations, sorting, and edge cases.
-- `.gitignore`: Configured to exclude raw multi-hundred-megabyte JSONL files and local pickled datasets in accordance with course submission policy.
+1. **Download Raw Datasets**:
+   Download the Amazon Appliances raw datasets from Hugging Face:
+   * Metadata: [McAuley-Lab/Amazon-Reviews-2023 raw/meta_categories (Appliances)](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/tree/main/raw/meta_categories)
+   * Reviews: [McAuley-Lab/Amazon-Reviews-2023 raw/review_categories (Appliances)](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/tree/main/raw/review_categories)  
+   Place the downloaded raw files (meta_Appliances.jsonl/Appliances.jsonl) into the repository root or data directory.
 
----
-
-## 2. Repository Structure & Paths
-
-```text
-.
-├── .gitignore                    # Prevents raw files and pickles from git tracking
-├── BUILD_SPEC.md                 # Complete Phase 3 build specification
-├── README.md                     # Project overview and setup instructions
-├── requirements.txt              # Project dependencies
-├── module6_cleaning.py           # Data cleaning pipeline & row-reconciliation script
-├── cleaned_appliances_sample.csv # 50-row sample for zero-overhead testing
-├── test_backend.py               # Automated unit & acceptance verification script
-└── src/
-    └── backend_analysis.py       # Core analytics engine (importable module)
-```
-
-### Module Import Path
-The analytics engine lives inside `src/`. When importing from the repository root, use:
-
-```python
-from src.backend_analysis import (
-    load_cleaned_data,
-    filter_reviews,
-    get_prioritized_products,
-    get_listing_evidence,
-)
-```
-
-*(If running scripts directly inside `src/`, standard imports like `import backend_analysis` apply).*
-
----
-
-## 3. Data Strategy & Reproducibility (Dual-Track Architecture)
-
-To comply with course submission policies prohibiting large raw datasets on GitHub while satisfying the rubric requirement for a build-ready canonical workflow:
-
-1. **Evaluation & Testing Mode (Out-of-the-box)**:
-   - The repository directly tracks `cleaned_appliances_sample.csv` (a 50-row stratified sample covering baseline reviews, low ratings, high helpful votes, cleaned whitespace, and missing metadata edge cases).
-   - `test_backend.py` runs immediately on this sample without requiring any external file downloads or local preprocessing.
-
-2. **Full Production Mode (Local Reproduction)**:
-   - Raw course datasets (`Appliances.jsonl` and `meta_Appliances.jsonl`) are ignored by Git.
-   - Placing them in the project root and running `python module6_cleaning.py` reproduces `appliances_cleaned_full.pkl` locally with full row reconciliation (residual = 0).
-
----
-
-## 4. Quick Start & Verification
-
-### Step 1: Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### Step 2: Run Backend Acceptance Test (Sample Mode)
-Run the acceptance test script. It automatically detects the available dataset (falling back to `cleaned_appliances_sample.csv` when the full pickle is absent) and verifies all core metrics with assertions:
-```bash
-python test_backend.py
-```
-
-### Step 3: Run Full Analysis Pipeline (Production Mode)
-1. Place raw Amazon Appliance datasets (`Appliances.jsonl`, `meta_Appliances.jsonl`) into the root directory.
-2. Run the cleaning pipeline to generate the full pickle file:
+2. **Execute Data Cleaning & Feature Pipeline**:
+   Run the cleaning pipeline script (or open `module6_cleaning.ipynb`):
    ```bash
    python module6_cleaning.py
    ```
-3. Run `test_backend.py` to verify full-scale aggregations:
+   This generates `appliances_cleaned_full.pkl` (~1 GB, 2,103,927 cleaned reviews with keyword tagging and feature normalization).
+
+3. **Launch with Full Dataset**:
    ```bash
-   python test_backend.py
+   streamlit run app.py
    ```
+   The application automatically detects `appliances_cleaned_full.pkl` and scales to the full 2.1M record analysis.
 
----
+## 5. Data Scope & Deployment Notes
 
-## 5. Important Architecture & Design Rules
+* **Raw Data Sources**: Sourced from the [McAuley-Lab/Amazon-Reviews-2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) benchmark repository (Appliances domain).
+* **Full Local Pipeline Scope**: The full data pipeline processes **2,103,927 cleaned reviews** (`appliances_cleaned_full.pkl`).
+* **Live Cloud Deployment Scope**: Due to hosting memory caps (1 GB) and Git repository file size limits on Streamlit Community Cloud, the live deployment operates on a representative sampled subset of **10,000 cleaned reviews** (`appliances_cleaned_deploy.pkl`).
+* **Dynamic Data Loader**: `app.py` features an automated fallback loader: it loads `appliances_cleaned_full.pkl` when available locally, and smoothly falls back to `appliances_cleaned_deploy.pkl` in lightweight cloud runtime environments.
 
-1. **Large Data Files (`.pkl` / `.jsonl`)**:
-   - `appliances_cleaned_full.pkl` and raw JSONL files must **not** be committed to GitHub. They are ignored via `.gitignore` to prevent repository bloat.
-   - For automated CI/CD and fresh-agent evaluation, always ensure `cleaned_appliances_sample.csv` remains committed on the `main` branch.
-2. **Decoupled Architecture Rule**:
-   - All analytical transformations and keyword filtering must remain in `src/backend_analysis.py`.
-   - The Phase 3 Streamlit application must strictly import these functions and avoid embedded aggregation logic.
-3. **Structured vs. Free-text Specifications**:
-   - If an attribute (e.g., dimensions) is missing from structured metadata, the backend marks it as `NOT FOUND IN DETAILS`. This represents a potential listing defect for catalog managers rather than a missing product record.
+## 6. Difficult Cases Handled
+
+* **Zero-Match Query Filtering**: When an aggressive filter combination (e.g., rare brand + high rating restriction) yields zero matching records, the app gracefully intercepts the empty slice and renders explicit guidance advising the user to relax thresholds rather than displaying broken charts.
+* **Shortlist Duplicate Prevention**: Preventative state tracking ensures that the same listing under the same concern cannot be duplicated in the review queue.
+
+## 7. Known Limitations & Future Improvements
+
+* **Keyword Matching Context**: Concern classification is currently dictionary- and rule-based. While computationally efficient at scale, keyword presence does not always capture nuance, sarcasm, or sentiment polarity (e.g., a review praising "quiet operation with zero noise" could match "noise" without negative intent).
+* **Future Improvement**: Implementing transformer-based semantic classification (such as aspect-based sentiment analysis or zero-shot LLM triage) to disambiguate context before flagging evidence for catalog managers.
