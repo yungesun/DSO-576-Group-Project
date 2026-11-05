@@ -82,7 +82,7 @@ To reproduce the full analysis on the complete 2.1M review dataset from raw sour
 
 * **Raw Data Sources**: Sourced from the [McAuley-Lab/Amazon-Reviews-2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) benchmark repository (Appliances domain).
 * **Full Local Pipeline Scope**: The full data pipeline processes **2,103,927 cleaned reviews** (`appliances_cleaned_full.pkl`).
-* **Live Cloud Deployment Scope**: Due to hosting memory caps (1 GB) and Git repository file size limits on Streamlit Community Cloud, the live deployment operates on a representative sampled subset of **20,000 cleaned reviews** (`appliances_cleaned_deploy.pkl`).
+* **Live Cloud Deployment Scope:** Due to hosting memory caps (1 GB) and Git repository file size limits on Streamlit Community Cloud, the live deployment operates on a simple random sample of **20,000 cleaned reviews** (`appliances_cleaned_deploy.pkl`), drawn without replacement from the full cleaned dataset using a fixed random seed (`random_state=42`) for reproducibility.
 * **Dynamic Data Loader**: `app.py` features an automated fallback loader: it loads `appliances_cleaned_full.pkl` when available locally, and smoothly falls back to `appliances_cleaned_deploy.pkl` in lightweight cloud runtime environments.
 
 ## 6. Difficult Cases Handled
