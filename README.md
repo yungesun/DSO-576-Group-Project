@@ -40,7 +40,7 @@ The application operates across two dedicated views:
 **Get the Code (Choose Option A or B)**:
    - **Option A (Manual Download - Recommended for quick run)**:
      Visit the repository page on GitHub, click the green **Code** button, and select **Download ZIP**. Extract the downloaded ZIP archive.
-   - - **Option B (Git Clone)**:
+   - **Option B (Git Clone)**:
   Clone the repository from [GitHub Repository](https://github.com/yungesun/DSO-576-Group-Project.git):
   ```bash
   git clone https://github.com/yungesun/DSO-576-Group-Project.git
