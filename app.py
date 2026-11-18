@@ -182,18 +182,47 @@ def main():
             st.altair_chart(heatmap, use_container_width=True)
             st.caption("Rows show Priority Ranks (#1 to #10) matching the triage table below; hover over any cell to see product details.")
     with triage_tab:
-        st.subheader("2 · Products matching your filters")
-        st.caption(f"Active concern: {active['concern']} · Rating ≤ {active['max_rating']} ★ · "
-                   f"{'Verified purchases' if active['verified_only'] else 'All purchases'} · Brand: {active['brand']}")
+        st.subheader("2 · Triage Queue: Prioritize & Compare Listings")
+        st.caption(
+            f"Active concern: {active['concern']} · Rating ≤ {active['max_rating']} ★ · "
+            f"{'Verified purchases' if active['verified_only'] else 'All purchases'} · Brand: {active['brand']}"
+        )
         selected = None
         if products.empty:
             st.warning("No products match the selected criteria. Try adjusting the rating threshold or switching Brand to 'All'.")
         else:
-            st.caption("Select a row to inspect it. The highest-priority product is selected by default.")
+            # 为列表中的每个候选商品生成数据健康度与修复优先级摘要
+            triage_rows = []
+            for rank_idx, (_, prod) in enumerate(products.iterrows(), start=1):
+                ev = analysis.get_listing_evidence(
+                    data, prod["parent_asin"], active_concern=active["concern"],
+                    top_reviews_limit=0, filtered_df=matched,
+                )
+                ls = ev["listing_says"]
+                issues = ls["Data_Issues"]
+                priority_tier = (
+                    "P1 · High Impact & Incomplete"
+                    if (prod["Matches"] >= 5 and len(issues) >= 2)
+                    else ("P2 · Needs Spec Verification" if issues else "P3 · Content Copy Update")
+                )
+                triage_rows.append({
+                    "Priority": priority_tier,
+                    "Product": prod["Product"],
+                    "parent_asin": prod["parent_asin"],
+                    "Avg ★": prod["Avg ★"],
+                    "Matches": prod["Matches"],
+                    "Helpful V.": prod["Helpful V."],
+                    "Capacity": f"{ls['Capacity']['value']} [{ls['Capacity']['status']}]",
+                    "Features": f"{len(ls['Features'])} bullets" if ls["Features"] else "Missing in source",
+                    "Description": "Present" if ls["Description"] else "Missing in source",
+                    "Detected Gaps": ", ".join(issues) if issues else "None",
+                })
+            triage_df = pd.DataFrame(triage_rows)
+
+            st.caption("Select a row to inspect full details, or expand the comparison matrix below to compare products side-by-side.")
             def _clean_title(t):
                 if not isinstance(t, str):
                     return t
-                
                 for sep in [" - ", " | ", ", "]:
                     if sep in t:
                         parts = [p.strip() for p in t.split(sep) if p.strip()]
@@ -203,20 +232,31 @@ def main():
                         elif parts:
                             t = parts[0]
                             break
-                return t[:65] + "..." if len(t) > 65 else t
+                return t[:60] + "..." if len(t) > 60 else t
 
             event = st.dataframe(
-                products.assign(Product=products["Product"].map(_clean_title)),
-                hide_index=True, width="stretch",
-                column_order=["Product", "Avg ★", "Low-rated", "Matches", "Helpful V."],
+                triage_df.assign(Product=triage_df["Product"].map(_clean_title)),
+                hide_index=True,
+                width="stretch",
+                column_order=["Priority", "Product", "Avg ★", "Matches", "Helpful V.", "Detected Gaps"],
                 column_config={"Avg ★": st.column_config.NumberColumn(format="%.1f")},
-                on_select="rerun", selection_mode="single-row",
+                on_select="rerun",
+                selection_mode="single-row",
                 key=f"products_{st.session_state.table_revision}",
             )
             rows = event.selection.rows
-            selected = products.iloc[rows[0] if rows else 0]["parent_asin"]
+            selected = triage_df.iloc[rows[0] if rows else 0]["parent_asin"]
 
-        st.subheader("3 · Review product")
+            with st.expander("📊 Compare Top Matching Listings Side-by-Side (Attributes & Metadata Completeness)"):
+                st.dataframe(
+                    triage_df.assign(Product=triage_df["Product"].map(_clean_title))[
+                        ["Priority", "Product", "Matches", "Helpful V.", "Capacity", "Features", "Description"]
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                )
+
+        st.subheader("3 · Inspect Listing Claims vs. Customer Evidence")
         if selected is None:
             st.info("No product selected")
         else:
@@ -224,36 +264,70 @@ def main():
                 data, selected, active_concern=active["concern"], filtered_df=matched,
             )
             st.markdown(f"#### {evidence['product_title']}")
-            st.caption(f"{selected} · {evidence['store']}")
+            st.caption(f"ASIN: {selected} · Brand: {evidence['store']}")
+
+            issues = evidence["listing_says"]["Data_Issues"]
+            if issues:
+                st.warning(f"**Listing Diagnostics:** {' · '.join(issues)}")
+            else:
+                st.success("**Listing Diagnostics:** Core metadata fields are populated.")
+
             left, right = st.columns(2, gap="large")
             with left:
-                st.markdown("**LISTING SAYS**")
+                st.markdown("**LISTING SAYS (Cleaned & Provenance-Tagged)**")
                 for attribute in ["Dimensions", "Voltage", "Capacity"]:
-                    st.markdown(f"**{attribute}**")
-                    st.write(evidence["listing_says"][attribute])
-                for field in ["Features", "Description"]:
-                    with st.expander(field):
-                        st.write(evidence["listing_says"][field] or "No metadata available")
-                st.caption("Missing structured attributes are candidates for human review; compare the supplemental listing text before deciding.")
+                    attr_obj = evidence["listing_says"][attribute]
+                    st.markdown(f"**{attribute}:** `{attr_obj['value']}` — *{attr_obj['status']}*")
+
+                with st.expander("Features (Bullet Points)", expanded=True):
+                    feats = evidence["listing_says"]["Features"]
+                    if feats:
+                        for bullet in feats:
+                            st.markdown(f"- {bullet}")
+                    else:
+                        st.caption("Missing in source data (`features` list is empty).")
+
+                with st.expander("Description", expanded=True):
+                    desc = evidence["listing_says"]["Description"]
+                    if desc:
+                        st.write(desc)
+                    else:
+                        st.caption("Missing in source data (`description` field is empty).")
+
+                st.caption(
+                    "Provenance guide: 'Extracted (Details)' = structured table; "
+                    "'Extracted (Title/Text)' = recovered from unstructured copy; "
+                    "'Missing in Source' = absent in raw catalog metadata."
+                )
+
             with right:
-                st.markdown("**CUSTOMERS SAY**")
+                st.markdown("**CUSTOMERS SAY (Top Helpful Low-Rated Reviews)**")
                 for review in evidence["customers_say"]:
                     with st.container(border=True):
-                        st.caption(f"{review['rating']:g} ★ · {review['helpful_vote']} helpful votes · "
-                                   f"{'Verified purchase' if review['verified'] else 'Unverified purchase'}")
+                        st.caption(
+                            f"{review['rating']:g} ★ · {review['helpful_vote']} helpful votes · "
+                            f"{'Verified purchase' if review['verified'] else 'Unverified purchase'}"
+                        )
                         st.write(review["text"])
+
             summary = evidence["evidence_summary"]
-            st.write(f"Evidence: {summary['total_matching_reviews']} reviews matching the active filters. "
-                     f"Total helpful votes: {summary['total_helpful_votes']}.")
+            st.write(
+                f"**Evidence Summary:** {summary['total_matching_reviews']} reviews matching active filters · "
+                f"{summary['total_helpful_votes']} total helpful votes."
+            )
             if st.button("+ ADD TO FIX SHORTLIST", type="primary"):
-                duplicate = any(item["parent_asin"] == selected and item["concern"] == active["concern"]
-                                for item in st.session_state.shortlist)
+                duplicate = any(
+                    item["parent_asin"] == selected and item["concern"] == active["concern"]
+                    for item in st.session_state.shortlist
+                )
                 if duplicate:
                     st.warning("Product already in shortlist.")
                 else:
                     st.session_state.shortlist.append(dict(
-                        parent_asin=selected, product_title=evidence["product_title"],
-                        store=evidence["store"], concern=active["concern"],
+                        parent_asin=selected,
+                        product_title=evidence["product_title"],
+                        store=evidence["store"],
+                        concern=active["concern"],
                         matches=summary["total_matching_reviews"],
                         helpful_votes=summary["total_helpful_votes"],
                         date_added=datetime.now(timezone.utc).isoformat(),
@@ -267,11 +341,12 @@ def main():
             with st.expander("View shortlisted listings"):
                 st.dataframe(shortlist, hide_index=True, width="stretch")
         st.download_button(
-            "DOWNLOAD SHORTLIST CSV", shortlist.to_csv(index=False).encode("utf-8-sig"),
-            file_name="listing_fix_shortlist.csv", mime="text/csv", disabled=shortlist.empty,
+            "DOWNLOAD SHORTLIST CSV",
+            shortlist.to_csv(index=False).encode("utf-8-sig"),
+            file_name="listing_fix_shortlist.csv",
+            mime="text/csv",
+            disabled=shortlist.empty,
         )
         st.caption("Shortlist is retained during this browser session. Download it to keep a copy.")
-
-
 if __name__ == "__main__":
     main()
