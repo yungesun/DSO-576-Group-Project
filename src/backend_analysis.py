@@ -181,22 +181,72 @@ def get_prioritized_products(
     return output.rename(columns={"Helpful_V": "Helpful V."})
 
 
-def _extract_spec_value(specs_dict: Dict[str, Any], candidate_keys: List[str]) -> str:
-    """Find a structured attribute; do not infer that it is absent from the whole listing."""
+def _parse_list_or_text(value: Any) -> List[str]:
+    """将原始 list、JSON/Python 列表字符串或纯文本统一清洗为干净的字符串列表。"""
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return []
+    items: List[Any] = []
+    if isinstance(value, list):
+        items = value
+    elif isinstance(value, str):
+        s = value.strip()
+        if not s or s.lower() in {"nan", "none", "null", "[]", "{}"}:
+            return []
+        if s.startswith("[") and s.endswith("]"):
+            parsed = None
+            for parser in (json.loads, ast.literal_eval):
+                try:
+                    parsed = parser(s)
+                    break
+                except (ValueError, SyntaxError, TypeError):
+                    pass
+            items = parsed if isinstance(parsed, list) else [s]
+        else:
+            items = [s]
+    else:
+        items = [str(value)]
+
+    cleaned = []
+    for item in items:
+        text = re.sub(r"<[^>]+>", " ", str(item))  # 去除残留 HTML 标签
+        text = re.sub(r"\s+", " ", text).strip()
+        if text and text.lower() not in {"nan", "none", "null"}:
+            cleaned.append(text)
+    return cleaned
+
+
+def _extract_attribute_with_status(
+    specs_dict: Dict[str, Any],
+    candidate_keys: List[str],
+    fallback_texts: List[str],
+    regex_pattern: Optional[str] = None,
+) -> Dict[str, str]:
+    """
+    三态溯源提取：
+    1. Extracted (Details) / Extracted (Text Fallback): 成功提取
+    2. Unparsed / Check Text: 文本中出现相关词或单位，但结构化字段缺失
+    3. Missing in Source: 源数据所有字段均无相关信息
+    """
+    # 1. 优先从结构化 details 字典提取
     for key, val in specs_dict.items():
         if any(c.lower() in str(key).lower() for c in candidate_keys):
-            if val is not None and not (isinstance(val, float) and pd.isna(val)) and str(val).strip() and val != [] and val != {}:
-                return str(val)
-    return "NOT FOUND IN DETAILS"
+            if val is not None and not (isinstance(val, float) and pd.isna(val)):
+                val_str = re.sub(r"\s+", " ", str(val)).strip()
+                if val_str and val_str.lower() not in {"nan", "none", "null", "[]", "{}"}:
+                    return {"value": val_str, "status": "Extracted (Details)"}
 
+    # 2. 回溯非结构化文本（标题、卖点、描述）进行正则提取
+    combined_text = " | ".join([t for t in fallback_texts if t])
+    if regex_pattern and combined_text:
+        match = re.search(regex_pattern, combined_text, re.IGNORECASE)
+        if match:
+            return {"value": match.group(0).strip(), "status": "Extracted (Title/Text)"}
 
-def _display_metadata(value: Any) -> str:
-    """Readable metadata for both CSV strings and pickle list/dict objects."""
-    if value is None or (isinstance(value, float) and pd.isna(value)):
-        return ""
-    if isinstance(value, (list, dict)):
-        value = json.dumps(value, ensure_ascii=False)
-    return str(value)
+    # 3. 区分“文本提及但未解析”与“源数据真缺失”
+    if combined_text and any(re.search(rf"\b{re.escape(k)}\b", combined_text, re.I) for k in candidate_keys):
+        return {"value": "Mentioned in text (unparsed)", "status": "Extraction Gap"}
+
+    return {"value": "Not provided in source data", "status": "Missing in Source"}
 
 
 def get_listing_evidence(
@@ -206,7 +256,7 @@ def get_listing_evidence(
     top_reviews_limit: int = 3,
     filtered_df: Optional[pd.DataFrame] = None,
 ) -> Dict[str, Any]:
-    """Provide listing claims and customer evidence using the SAME active filters as the table."""
+    """Provide cleaned listing claims, extraction provenance, and customer evidence."""
     product_rows = df[df["parent_asin"] == parent_asin]
     if product_rows.empty:
         return {"error": f"Product {parent_asin} not found"}
@@ -226,16 +276,49 @@ def get_listing_evidence(
             except (ValueError, SyntaxError, TypeError):
                 pass
 
+    title_str = str(meta_row.get("product_title") or "").strip()
+    features_list = _parse_list_or_text(meta_row.get("features"))
+    desc_list = _parse_list_or_text(meta_row.get("description"))
+    fallback_corpus = [title_str] + features_list + desc_list
+
+    dim_info = _extract_attribute_with_status(
+        specs_dict,
+        ["dimension", "size", "width", "height", "depth"],
+        fallback_corpus,
+        r"\b\d+(?:\.\d+)?\s*(?:x|×|\*)\s*\d+(?:\.\d+)?(?:\s*(?:x|×|\*)\s*\d+(?:\.\d+)?)?\s*(?:in|inch|inches|cm|mm|ft)\b",
+    )
+    volt_info = _extract_attribute_with_status(
+        specs_dict,
+        ["voltage", "volt", "power", "watt"],
+        fallback_corpus,
+        r"\b\d{2,3}\s*(?:-\s*\d{2,3}\s*)?(?:V|VAC|Volt|Volts|W|Watt|Watts)\b",
+    )
+    cap_info = _extract_attribute_with_status(
+        specs_dict,
+        ["capacity", "volume"],
+        fallback_corpus,
+        r"\b\d+(?:\.\d+)?\s*(?:oz|ounce|ounces|fl\.?\s*oz|ml|l|liter|liters|litre|litres|gal|gallon|gallons|qt|quart|quarts|cup|cups|cu\.?\s*ft\.?|cubic\s*feet|lb|lbs|pound|pounds)\b",
+    )
+
+    # 识别当前 Listing 的数据质量缺陷标签，辅助 Triage 决策
+    issues = []
+    if not desc_list:
+        issues.append("Missing Description")
+    if not features_list:
+        issues.append("Missing Features")
+    if cap_info["status"] != "Extracted (Details)":
+        issues.append(f"Capacity: {cap_info['status']}")
+
     listing_says = {
-        "Dimensions": _extract_spec_value(specs_dict, ["dimension", "size"]),
-        "Voltage": _extract_spec_value(specs_dict, ["voltage", "power", "watt"]),
-        "Capacity": _extract_spec_value(specs_dict, ["capacity", "volume"]),
-        "Features": _display_metadata(meta_row.get("features")),
-        "Description": _display_metadata(meta_row.get("description")),
+        "Dimensions": dim_info,
+        "Voltage": volt_info,
+        "Capacity": cap_info,
+        "Features": features_list,
+        "Description": "\n\n".join(desc_list) if desc_list else "",
+        "Data_Issues": issues,
     }
 
     if filtered_df is None:
-        # Backward-compatible defaults; in the dashboard ALWAYS pass filtered_df.
         filtered_df = filter_reviews(
             df, concern=active_concern, max_rating=2.0,
             verified_only=True, brand="All"
@@ -253,7 +336,7 @@ def get_listing_evidence(
     ]
     return {
         "parent_asin": parent_asin,
-        "product_title": meta_row.get("product_title", "Unknown Product"),
+        "product_title": title_str or "Unknown Product",
         "store": meta_row.get("store", "Unknown Brand"),
         "listing_says": listing_says,
         "customers_say": customers_say,
@@ -262,6 +345,7 @@ def get_listing_evidence(
             "total_helpful_votes": int(concern_reviews["helpful_vote"].sum()),
         },
     }
+
 def get_concern_breakdown(filtered_df: pd.DataFrame) -> pd.DataFrame:
     """Count keyword-matching reviews per concern without changing the input."""
     texts = filtered_df.get("text", pd.Series(dtype="str")).fillna("").astype(str)
