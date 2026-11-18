@@ -301,6 +301,21 @@ def get_listing_evidence(
         r"\b\d+(?:\.\d+)?\s*(?:oz|ounce|ounces|fl\.?\s*oz|ml|l|liter|liters|litre|litres|gal|gallon|gallons|qt|quart|quarts|cup|cups|cu\.?\s*ft\.?|cubic\s*feet|lb|lbs|pound|pounds)\b",
     )
 
+    # 区分“应有容量但缺失”与“非容量类零配件/耗材（如滤芯、软管、电源线、支架）”
+    non_capacity_part_pattern = re.compile(
+        r"\b(?:filter|filters|cartridge|cartridges|hose|hoses|cord|cords|cable|cables|"
+        r"bracket|brackets|screw|screws|seal|seals|gasket|gaskets|knob|knobs|switch|switches|"
+        r"sensor|sensors|valve|valves|belt|belts|motor|motors|element|elements|rack|racks|"
+        r"stand|stands|pedestal|adapter|adapters|connector|connectors|thermostat|igniter|"
+        r"replacement\s+part|accessories|accessory)\b",
+        re.IGNORECASE,
+    )
+    if cap_info["status"] == "Missing in Source" and non_capacity_part_pattern.search(title_str):
+        cap_info = {
+            "value": "N/A (Part / Accessory)",
+            "status": "Not Applicable",
+        }
+
     # 识别当前 Listing 的数据质量缺陷标签，辅助 Triage 决策
     issues = []
     if not desc_list:
