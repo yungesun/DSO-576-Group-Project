@@ -148,10 +148,11 @@ def test_four_state_attribute_provenance(synthetic_catalog_df: pd.DataFrame):
     assert ev_c["listing_says"]["Capacity"]["status"] == "Extraction Gap"
     assert "unparsed" in ev_c["listing_says"]["Capacity"]["value"].lower()
 
-    # 4. Missing in Source
+    # 4. Missing in Source (and Capacity marked Not Applicable for filter cartridge accessory)
     ev_d = analysis.get_listing_evidence(synthetic_catalog_df, "ASIN_D", active_concern="Leak & Damage")
-    assert ev_d["listing_says"]["Capacity"]["status"] == "Missing in Source"
+    assert ev_d["listing_says"]["Capacity"]["status"] == "Not Applicable"
     assert ev_d["listing_says"]["Dimensions"]["status"] == "Missing in Source"
+    assert "Capacity: Missing in Source" not in ev_d["listing_says"]["Data_Issues"]
     assert "Missing Description" in ev_d["listing_says"]["Data_Issues"]
     assert "Missing Features" in ev_d["listing_says"]["Data_Issues"]
 
