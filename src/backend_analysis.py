@@ -307,8 +307,9 @@ def get_listing_evidence(
         issues.append("Missing Description")
     if not features_list:
         issues.append("Missing Features")
-    if cap_info["status"] != "Extracted (Details)":
-        issues.append(f"Capacity: {cap_info['status']}")
+    for attr_name, attr_obj in [("Dimensions", dim_info), ("Voltage", volt_info), ("Capacity", cap_info)]:
+        if attr_obj["status"] in ("Extraction Gap", "Missing in Source"):
+            issues.append(f"{attr_name}: {attr_obj['status']}")
 
     listing_says = {
         "Dimensions": dim_info,
