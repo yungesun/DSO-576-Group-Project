@@ -7,6 +7,7 @@ Grounded strictly in module6_cleaning.py dataset schema.
 
 from __future__ import annotations
 import ast
+import html
 import json
 import re
 from typing import Any, Dict, List, Optional
@@ -325,9 +326,16 @@ def get_listing_evidence(
         )
     concern_reviews = filtered_df[filtered_df["parent_asin"] == parent_asin]
     top_quotes = concern_reviews.sort_values("helpful_vote", ascending=False).head(top_reviews_limit)
+    def _format_review_text(raw_text: Any) -> str:
+        text = html.unescape(str(raw_text or ""))
+        text = re.sub(r"<br\s*/?>", "\n\n", text, flags=re.IGNORECASE)
+        text = re.sub(r"<[^>]+>", " ", text)
+        text = re.sub(r"\n{3,}", "\n\n", text)
+        return text.strip()
+
     customers_say = [
         {
-            "text": row["text"],
+            "text": _format_review_text(row["text"]),
             "rating": float(row["rating"]),
             "helpful_vote": int(row["helpful_vote"]),
             "verified": bool(row["verified_purchase"]),
