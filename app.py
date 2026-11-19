@@ -95,9 +95,24 @@ def main():
         if cross_brand_matched.empty:
             st.caption("No matching reviews across brands to plot.")
         else:
+            invalid_brands = {"", "none", "nan", "null", "n/a", "#na", "unknown", "generic", "not listed", "all"}
             brand_series = cross_brand_matched["store"].dropna().astype(str).str.strip()
+            valid_brands = brand_series[
+                ~brand_series.str.lower().isin(invalid_brands)
+                & ~brand_series.str.startswith(("#", "$", "("))
+                & (brand_series.str.len() > 1)
+            ]
+            # 统计原始大小写频次，选出每种拼写里最常见的作为标准展示名（如统一合并 SAMSUNG 和 Samsung）
+            raw_counts = valid_brands.value_counts()
+            canonical_map = {}
+            for name in raw_counts.index:
+                low = name.lower()
+                if low not in canonical_map:
+                    canonical_map[low] = name
+
             brand_counts = (
-                brand_series[~brand_series.str.lower().isin(["", "none", "nan", "all"])]
+                valid_brands.str.lower()
+                .map(canonical_map)
                 .value_counts()
                 .head(top_n_brands)
                 .reset_index()
