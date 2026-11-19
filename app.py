@@ -139,20 +139,6 @@ def main():
         if products.empty:
             st.caption("No matching products to plot.")
         else:
-            def _shorten(title):
-                if not isinstance(title, str):
-                    return "Unknown"
-                for sep in [" - ", " | ", ", "]:
-                    if sep in title:
-                        parts = [p.strip() for p in title.split(sep) if p.strip()]
-                        if len(parts) > 1 and len(parts[0]) < 20:
-                            title = f"{parts[0]} - {parts[1]}"
-                            break
-                        elif parts:
-                            title = parts[0]
-                            break
-                return title[:35] + "..." if len(title) > 35 else title
-            
             rank_map = {asin: f"#{i+1}" for i, asin in enumerate(products["parent_asin"].tolist())}
             display_order = [f"#{i+1}" for i in range(len(products))]
 
@@ -256,7 +242,7 @@ def main():
                 hide_index=True,
                 width="stretch",
                 column_order=["Priority", "Product", "Avg ★", "Matches", "Helpful V.", "Detected Gaps"],
-                column_config={"Avg ★": st.column_config.NumberColumn(format="%.1f")},
+                column_config={"Avg ★": st.column_config.NumberColumn(format="%.2f")},
                 on_select="rerun",
                 selection_mode="single-row",
                 key=f"products_{st.session_state.table_revision}",
