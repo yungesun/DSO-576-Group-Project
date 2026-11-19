@@ -202,12 +202,13 @@ def main():
             f"Active concern: {active['concern']} · Rating ≤ {active['max_rating']} ★ · "
             f"{'Verified purchases' if active['verified_only'] else 'All purchases'} · Brand: {active['brand']}"
         )
-        st.info(
-            "**Priority Tier Rules:** "
-            "**P1 (High Impact & Incomplete)** = `≥ 5` matching complaints & `≥ 2` metadata gaps (immediate catalog remediation) · "
-            "**P2 (Needs Spec Verification)** = `≥ 1` metadata gap (`Missing in Source` / `Extraction Gap`) requiring spec audit · "
-            "**P3 (Content Copy Update)** = core specs complete (`0` gaps), indicating customer expectation or copy clarity mismatch."
-        )
+        with st.container(border=True):
+            st.markdown(
+                "**Priority Tier Definitions**\n"
+                "- 🔴 **P1 · High Impact & Incomplete:** ≥ 5 matching complaints and ≥ 2 metadata gaps — immediate catalog remediation.\n"
+                "- 🟡 **P2 · Needs Spec Verification:** ≥ 1 metadata gap (*Missing in Source* or *Extraction Gap*) — audit missing specs.\n"
+                "- 🟢 **P3 · Content Copy Update:** Core specs complete (0 gaps) — refine copy clarity or customer expectations."
+            )
 
         selected = None
         if products.empty:
