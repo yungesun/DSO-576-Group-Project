@@ -157,6 +157,60 @@ def test_four_state_attribute_provenance(synthetic_catalog_df: pd.DataFrame):
     assert "Missing Features" in ev_d["listing_says"]["Data_Issues"]
 
 
+@pytest.mark.parametrize("part", ["drip pan", "drip pans", "drip bowl", "liner", "tray", "rack"])
+def test_passive_hardware_excludes_missing_capacity_and_voltage(synthetic_catalog_df, part):
+    df = synthetic_catalog_df.loc[lambda rows: rows.parent_asin == "ASIN_D"].copy()
+    df["product_title"] = f"Replacement {part} for a range"
+    df["details"] = '{"Product Dimensions": "10 x 10 x 2 inches"}'
+
+    listing = analysis.get_listing_evidence(df, "ASIN_D")["listing_says"]
+
+    assert listing["Capacity"]["status"] == "Not Applicable"
+    assert listing["Voltage"]["status"] == "Not Applicable"
+    assert listing["Dimensions"]["status"] == "Extracted (Details)"
+    assert listing["Data_Issues"] == ["Missing Description", "Missing Features"]
+
+
+def test_included_tray_does_not_exempt_appliance(synthetic_catalog_df):
+    df = synthetic_catalog_df.loc[lambda rows: rows.parent_asin == "ASIN_D"].copy()
+    df["product_title"] = "Countertop ice maker with removable drip tray"
+
+    listing = analysis.get_listing_evidence(df, "ASIN_D")["listing_says"]
+
+    assert listing["Capacity"]["status"] == "Missing in Source"
+    assert listing["Voltage"]["status"] == "Missing in Source"
+
+
+def test_leak_and_damage_requires_defect_keyword(synthetic_catalog_df):
+    df = synthetic_catalog_df.iloc[[4] * 5].reset_index(drop=True)
+    df["text"] = [
+        "The water tastes bad.", "Water leaked overnight.", "It arrived cracked.",
+        "The lid drips.", "The tank spilled onto the counter.",
+    ]
+
+    matched = analysis.filter_reviews(df, concern="Leak & Damage")
+    breakdown = analysis.get_concern_breakdown(df).set_index("Concern")
+
+    assert matched.index.tolist() == [1, 2, 3, 4]
+    assert breakdown.loc["Leak & Damage", "Reviews"] == 4
+
+
+@pytest.mark.parametrize(("copy", "amount"), [
+    ("Removable 72-ounce water reservoir.", "72-ounce"),
+    ("The tank holds 2 liters.", "2 liters"),
+    ("Carafe capacity: 1.5 L.", "1.5 L"),
+])
+def test_container_capacity_takes_priority_over_serving_size(synthetic_catalog_df, copy, amount):
+    df = synthetic_catalog_df.loc[lambda rows: rows.parent_asin == "ASIN_B"].copy()
+    df["product_title"] = "Single-serve coffee maker"
+    df["features"] = '["Choose a 12-ounce serving", "Includes a removable drip tray"]'
+    df["description"] = copy
+
+    capacity = analysis.get_listing_evidence(df, "ASIN_B")["listing_says"]["Capacity"]
+
+    assert capacity == {"value": amount, "status": "Extracted (Title/Text)"}
+
+
 def test_empty_selection_and_invalid_asin_hardening(synthetic_catalog_df: pd.DataFrame):
     """Ensure zero-match filters and unknown ASINs return clean structures without crashing."""
     empty_filtered = analysis.filter_reviews(
