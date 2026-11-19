@@ -272,84 +272,97 @@ def main():
                 )
 
         st.subheader("3 · Inspect Listing Claims vs. Customer Evidence")
-        if selected is None:
+        asin_lookup = st.text_input(
+            "Optional: Quick lookup by parent_asin (leave blank to inspect selected table row)",
+            value="",
+            placeholder="e.g., B081KSD3BK or B09YC8YCV6",
+        ).strip().upper()
+        target_asin = asin_lookup if asin_lookup else selected
+
+        if target_asin is None:
             st.info("No product selected")
         else:
             evidence = analysis.get_listing_evidence(
-                data, selected, active_concern=active["concern"], filtered_df=matched,
+                data, target_asin, active_concern=active["concern"], filtered_df=matched,
             )
-            st.markdown(f"#### {evidence['product_title']}")
-            st.caption(f"ASIN: {selected} · Brand: {evidence['store']}")
-
-            issues = evidence["listing_says"]["Data_Issues"]
-            if issues:
-                st.warning(f"**Listing Diagnostics:** {' · '.join(issues)}")
+            if "error" in evidence:
+                st.warning(f"ASIN `{target_asin}` was not found in the active dataset (`{dataset.name}`). Clear the box to return to the triage table.")
             else:
-                st.success("**Listing Diagnostics:** Core metadata fields are populated.")
+                st.markdown(f"#### {evidence['product_title']}")
+                st.caption(f"ASIN: {target_asin} · Brand: {evidence['store']}")
 
-            left, right = st.columns(2, gap="large")
-            with left:
-                st.markdown("**LISTING SAYS (Cleaned & Provenance-Tagged)**")
-                for attribute in ["Dimensions", "Voltage", "Capacity"]:
-                    attr_obj = evidence["listing_says"][attribute]
-                    st.markdown(f"**{attribute}:** `{attr_obj['value']}` — *{attr_obj['status']}*")
-
-                with st.expander("Features (Bullet Points)", expanded=True):
-                    feats = evidence["listing_says"]["Features"]
-                    if feats:
-                        for bullet in feats:
-                            st.markdown(f"- {bullet}")
-                    else:
-                        st.caption("Missing in source data (`features` list is empty).")
-
-                with st.expander("Description", expanded=True):
-                    desc = evidence["listing_says"]["Description"]
-                    if desc:
-                        st.write(desc)
-                    else:
-                        st.caption("Missing in source data (`description` field is empty).")
-
-                st.caption(
-                    "Provenance guide: 'Extracted (Details)' = structured specs table; "
-                    "'Extracted (Title/Text)' = recovered from unstructured copy; "
-                    "'Extraction Gap' = keyword present in copy but unparsed; "
-                    "'Missing in Source' = absent in raw catalog metadata; "
-                    "'Not Applicable' = category-exempt accessory or passive part."
-                )
-
-            with right:
-                st.markdown("**CUSTOMERS SAY (Top Helpful Low-Rated Reviews)**")
-                for review in evidence["customers_say"]:
-                    with st.container(border=True):
-                        st.caption(
-                            f"{review['rating']:g} ★ · {review['helpful_vote']} helpful votes · "
-                            f"{'Verified purchase' if review['verified'] else 'Unverified purchase'}"
-                        )
-                        st.write(review["text"])
-
-            summary = evidence["evidence_summary"]
-            st.write(
-                f"**Evidence Summary:** {summary['total_matching_reviews']} reviews matching active filters · "
-                f"{summary['total_helpful_votes']} total helpful votes."
-            )
-            if st.button("+ ADD TO FIX SHORTLIST", type="primary"):
-                duplicate = any(
-                    item["parent_asin"] == selected and item["concern"] == active["concern"]
-                    for item in st.session_state.shortlist
-                )
-                if duplicate:
-                    st.warning("Product already in shortlist.")
+                issues = evidence["listing_says"]["Data_Issues"]
+                if issues:
+                    st.warning(f"**Listing Diagnostics:** {' · '.join(issues)}")
                 else:
-                    st.session_state.shortlist.append(dict(
-                        parent_asin=selected,
-                        product_title=evidence["product_title"],
-                        store=evidence["store"],
-                        concern=active["concern"],
-                        matches=summary["total_matching_reviews"],
-                        helpful_votes=summary["total_helpful_votes"],
-                        date_added=datetime.now(timezone.utc).isoformat(),
-                    ))
-                    st.success("Added to fix shortlist.")
+                    st.success("**Listing Diagnostics:** Core metadata fields are populated.")
+
+                left, right = st.columns(2, gap="large")
+                with left:
+                    st.markdown("**LISTING SAYS (Cleaned & Provenance-Tagged)**")
+                    for attribute in ["Dimensions", "Voltage", "Capacity"]:
+                        attr_obj = evidence["listing_says"][attribute]
+                        st.markdown(f"**{attribute}:** `{attr_obj['value']}` — *{attr_obj['status']}*")
+
+                    with st.expander("Features (Bullet Points)", expanded=True):
+                        feats = evidence["listing_says"]["Features"]
+                        if feats:
+                            for bullet in feats:
+                                st.markdown(f"- {bullet}")
+                        else:
+                            st.caption("Missing in source data (`features` list is empty).")
+
+                    with st.expander("Description", expanded=True):
+                        desc = evidence["listing_says"]["Description"]
+                        if desc:
+                            st.write(desc)
+                        else:
+                            st.caption("Missing in source data (`description` field is empty).")
+
+                    st.caption(
+                        "Provenance guide: 'Extracted (Details)' = structured specs table; "
+                        "'Extracted (Title/Text)' = recovered from unstructured copy; "
+                        "'Extraction Gap' = keyword present in copy but unparsed; "
+                        "'Missing in Source' = absent in raw catalog metadata; "
+                        "'Not Applicable' = category-exempt accessory or passive part."
+                    )
+
+                with right:
+                    st.markdown("**CUSTOMERS SAY (Top Helpful Low-Rated Reviews)**")
+                    if not evidence["customers_say"]:
+                        st.caption("No low-rated reviews match the active concern & filter criteria for this ASIN.")
+                    else:
+                        for review in evidence["customers_say"]:
+                            with st.container(border=True):
+                                st.caption(
+                                    f"{review['rating']:g} ★ · {review['helpful_vote']} helpful votes · "
+                                    f"{'Verified purchase' if review['verified'] else 'Unverified purchase'}"
+                                )
+                                st.write(review["text"])
+
+                summary = evidence["evidence_summary"]
+                st.write(
+                    f"**Evidence Summary:** {summary['total_matching_reviews']} reviews matching active filters · "
+                    f"{summary['total_helpful_votes']} total helpful votes."
+                )
+                if st.button("+ ADD TO FIX SHORTLIST", type="primary"):
+                    duplicate = any(
+                        item["parent_asin"] == target_asin and item["concern"] == active["concern"]
+                        for item in st.session_state.shortlist
+                    )
+                    if duplicate:
+                        st.warning("Product already in shortlist.")
+                    else:
+                        st.session_state.shortlist.append(dict(
+                            parent_asin=target_asin,
+                            product_title=evidence["product_title"],
+                            store=evidence["store"],
+                            concern=active["concern"],
+                            matches=summary["total_matching_reviews"],
+                            helpful_votes=summary["total_helpful_votes"],
+                            date_added=datetime.now(timezone.utc).isoformat(),
+                        ))
+                        st.success("Added to fix shortlist.")
 
         st.divider()
         st.markdown(f"**Fix shortlist · {len(st.session_state.shortlist)} items**")
