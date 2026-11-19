@@ -310,9 +310,11 @@ def main():
                         st.caption("Missing in source data (`description` field is empty).")
 
                 st.caption(
-                    "Provenance guide: 'Extracted (Details)' = structured table; "
+                    "Provenance guide: 'Extracted (Details)' = structured specs table; "
                     "'Extracted (Title/Text)' = recovered from unstructured copy; "
-                    "'Missing in Source' = absent in raw catalog metadata."
+                    "'Extraction Gap' = keyword present in copy but unparsed; "
+                    "'Missing in Source' = absent in raw catalog metadata; "
+                    "'Not Applicable' = category-exempt accessory or passive part."
                 )
 
             with right:
