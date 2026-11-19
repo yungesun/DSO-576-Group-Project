@@ -28,3 +28,4 @@ Produce a structured audit report (saved to `tests/verification_report.md` after
 - `src/backend_analysis.py` (cleaning, provenance extraction, and prioritization engine)
 - `app.py` (Streamlit UI, triage priority queue, and side-by-side comparison matrix)
 - `appliances_cleaned_deploy.pkl` (20,000-row cleaned deployment dataset across 9,246 unique `parent_asin` listings)
+- Phase 3 instructor feedback and rubric comments (metadata traceability, extraction-state distinction, and triage comparison workflow)
