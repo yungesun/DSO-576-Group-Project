@@ -22,8 +22,26 @@ CONCERN_KEYWORD_MAP: Dict[str, List[str]] = {
     "Voltage": ["voltage", "volt", "110v", "120v", "220v", "watt", "watts", "amp", "amps", "power"],
     "Noise": ["noise", "noisy", "loud", "quiet", "buzz", "vibration", "rattle", "sound"],
     "Missing Parts": ["missing", "part", "parts", "hardware", "screw", "piece", "pieces", "accessories", "included"],
-    "Leak & Damage": ["leak", "leaking", "broken", "damaged", "crack", "cracked", "water", "dent"],
+    "Leak & Damage": [
+        "leak", "leaks", "leaked", "leaking", "broken", "damage", "damaged",
+        "crack", "cracks", "cracked", "dent", "dents", "dented",
+        "spill", "spills", "spilled", "spilling", "flood", "flooded", "flooding",
+        "drip", "drips", "dripped", "dripping",
+    ],
 }
+
+CAPACITY_AMOUNT = (
+    r"\b\d+(?:\.\d+)?[\s-]*(?:oz|ounces?|fl\.?\s*oz|ml|l|liters?|litres?|"
+    r"gal|gallons?|qt|quarts?|cups?|cu\.?\s*ft\.?|cubic\s*feet|lbs?|pounds?)\b"
+)
+CAPACITY_CONTAINER = r"\b(?:tank|reservoir|carafe)\b"
+CONTAINER_CAPACITY_PATTERNS = (
+    rf"({CAPACITY_AMOUNT})(?:\s+capacity)?\s+(?:water\s+)?{CAPACITY_CONTAINER}",
+    rf"{CAPACITY_CONTAINER}\s*(?:capacity\s*)?(?:[:=]\s*|(?:holds?|of|is)\s+)?({CAPACITY_AMOUNT})",
+)
+PASSIVE_HARDWARE = re.compile(
+    r"\b(?:drip\s+(?:pans?|bowls?)|liners?|trays?|racks?)\b", re.IGNORECASE
+)
 
 
 def load_cleaned_data(file_path: Optional[str] = None) -> pd.DataFrame:
@@ -221,6 +239,7 @@ def _extract_attribute_with_status(
     candidate_keys: List[str],
     fallback_texts: List[str],
     regex_pattern: Optional[str] = None,
+    preferred_patterns: tuple[str, ...] = (),
 ) -> Dict[str, str]:
     """
     三态溯源提取：
@@ -235,6 +254,13 @@ def _extract_attribute_with_status(
                 val_str = re.sub(r"\s+", " ", str(val)).strip()
                 if val_str and val_str.lower() not in {"nan", "none", "null", "[]", "{}"}:
                     return {"value": val_str, "status": "Extracted (Details)"}
+
+    # Prefer quantities tied to the attribute over generic unit matches.
+    for text in fallback_texts:
+        for pattern in preferred_patterns:
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                return {"value": match.group(1), "status": "Extracted (Title/Text)"}
 
     # 2. 回溯非结构化文本（标题、卖点、描述）进行正则提取
     combined_text = " | ".join([t for t in fallback_texts if t])
@@ -298,7 +324,8 @@ def get_listing_evidence(
         specs_dict,
         ["capacity", "volume"],
         fallback_corpus,
-        r"\b\d+(?:\.\d+)?\s*(?:oz|ounce|ounces|fl\.?\s*oz|ml|l|liter|liters|litre|litres|gal|gallon|gallons|qt|quart|quarts|cup|cups|cu\.?\s*ft\.?|cubic\s*feet|lb|lbs|pound|pounds)\b",
+        CAPACITY_AMOUNT,
+        preferred_patterns=CONTAINER_CAPACITY_PATTERNS,
     )
 
     # 区分“应有容量但缺失”与“非容量类零配件/耗材（如滤芯、软管、电源线、支架）”
@@ -310,11 +337,16 @@ def get_listing_evidence(
         r"replacement\s+part|accessories|accessory)\b",
         re.IGNORECASE,
     )
-    if cap_info["status"] == "Missing in Source" and non_capacity_part_pattern.search(title_str):
-        cap_info = {
-            "value": "N/A (Part / Accessory)",
-            "status": "Not Applicable",
-        }
+    # Hardware mentioned as an included component does not classify the appliance.
+    listing_name = re.split(r"\s+(?:with|includes?|including|plus)\s+", title_str, maxsplit=1, flags=re.I)[0]
+    passive_hardware = bool(PASSIVE_HARDWARE.search(listing_name))
+    not_applicable = {"value": "N/A (Part / Accessory)", "status": "Not Applicable"}
+    if cap_info["status"] == "Missing in Source" and (
+        passive_hardware or non_capacity_part_pattern.search(title_str)
+    ):
+        cap_info = not_applicable
+    if volt_info["status"] == "Missing in Source" and passive_hardware:
+        volt_info = not_applicable.copy()
 
     # 识别当前 Listing 的数据质量缺陷标签，辅助 Triage 决策
     issues = []
