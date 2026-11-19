@@ -202,11 +202,17 @@ def main():
             f"Active concern: {active['concern']} · Rating ≤ {active['max_rating']} ★ · "
             f"{'Verified purchases' if active['verified_only'] else 'All purchases'} · Brand: {active['brand']}"
         )
+        st.info(
+            "**Priority Tier Rules:** "
+            "**P1 (High Impact & Incomplete)** = `≥ 5` matching complaints & `≥ 2` metadata gaps (immediate catalog remediation) · "
+            "**P2 (Needs Spec Verification)** = `≥ 1` metadata gap (`Missing in Source` / `Extraction Gap`) requiring spec audit · "
+            "**P3 (Content Copy Update)** = core specs complete (`0` gaps), indicating customer expectation or copy clarity mismatch."
+        )
+
         selected = None
         if products.empty:
             st.warning("No products match the selected criteria. Try adjusting the rating threshold or switching Brand to 'All'.")
         else:
-            # 为列表中的每个候选商品生成数据健康度与修复优先级摘要
             triage_rows = []
             for rank_idx, (_, prod) in enumerate(products.iterrows(), start=1):
                 ev = analysis.get_listing_evidence(
@@ -215,13 +221,8 @@ def main():
                 )
                 ls = ev["listing_says"]
                 issues = ls["Data_Issues"]
-                priority_tier = (
-                    "P1 · High Impact & Incomplete"
-                    if (prod["Matches"] >= 5 and len(issues) >= 2)
-                    else ("P2 · Needs Spec Verification" if issues else "P3 · Content Copy Update")
-                )
                 triage_rows.append({
-                    "Priority": priority_tier,
+                    "Priority": assign_priority_tier(int(prod["Matches"]), issues),
                     "Product": prod["Product"],
                     "parent_asin": prod["parent_asin"],
                     "Avg ★": prod["Avg ★"],
@@ -275,7 +276,7 @@ def main():
         asin_lookup = st.text_input(
             "Optional: Quick lookup by parent_asin (leave blank to inspect selected table row)",
             value="",
-            placeholder="e.g., B081KSD3BK or B09YC8YCV6",
+            placeholder="e.g., B081KSD3BK or B01AGQ4MH4",
         ).strip().upper()
         target_asin = asin_lookup if asin_lookup else selected
 
@@ -288,14 +289,20 @@ def main():
             if "error" in evidence:
                 st.warning(f"ASIN `{target_asin}` was not found in the active dataset (`{dataset.name}`). Clear the box to return to the triage table.")
             else:
-                st.markdown(f"#### {evidence['product_title']}")
-                st.caption(f"ASIN: {target_asin} · Brand: {evidence['store']}")
-
                 issues = evidence["listing_says"]["Data_Issues"]
+                summary = evidence["evidence_summary"]
+                computed_tier = assign_priority_tier(summary["total_matching_reviews"], issues)
+
+                st.markdown(f"#### {evidence['product_title']}")
+                st.caption(
+                    f"ASIN: {target_asin} · Brand: {evidence['store']} · "
+                    f"Assigned Tier: **{computed_tier}**"
+                )
+
                 if issues:
-                    st.warning(f"**Listing Diagnostics:** {' · '.join(issues)}")
+                    st.warning(f"**Listing Diagnostics ({computed_tier}):** {' · '.join(issues)}")
                 else:
-                    st.success("**Listing Diagnostics:** Core metadata fields are populated.")
+                    st.success(f"**Listing Diagnostics ({computed_tier}):** Core metadata fields are populated.")
 
                 left, right = st.columns(2, gap="large")
                 with left:
@@ -340,7 +347,6 @@ def main():
                                 )
                                 st.write(review["text"])
 
-                summary = evidence["evidence_summary"]
                 st.write(
                     f"**Evidence Summary:** {summary['total_matching_reviews']} reviews matching active filters · "
                     f"{summary['total_helpful_votes']} total helpful votes."
@@ -378,5 +384,12 @@ def main():
             disabled=shortlist.empty,
         )
         st.caption("Shortlist is retained during this browser session. Download it to keep a copy.")
+def assign_priority_tier(matches: int, issues: list[str]) -> str:
+    """Deterministic triage tiering shared by the Triage Queue and ASIN lookup."""
+    if matches >= 5 and len(issues) >= 2:
+        return "P1 · High Impact & Incomplete"
+    if issues:
+        return "P2 · Needs Spec Verification"
+    return "P3 · Content Copy Update"
 if __name__ == "__main__":
     main()
