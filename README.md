@@ -5,7 +5,7 @@ An analytical triage application built with Streamlit for e-commerce catalog man
 ## 1. Project Links & Deliverables
 
 * **Live Deployed App**: [https://dso-576-group-project-azsww9kxd3hj3swzkhdfk4.streamlit.app/](https://dso-576-group-project-azsww9kxd3hj3swzkhdfk4.streamlit.app/)
-* **Demo Walkthrough Video (5–8 min)**: `[Insert Viewable YouTube / Google Drive Demo Video URL]`
+* **Demo Walkthrough Video (5–8 min)**: [`https://youtu.be/GxAs4QpiNOs`](https://youtu.be/GxAs4QpiNOs)
 * **GitHub Repository**: [https://github.com/yungesun/DSO-576-Group-Project](https://github.com/yungesun/DSO-576-Group-Project)
 * **Phase 5 Audit & Verification Report**: [`tests/verification_report.md`](tests/verification_report.md)
 * **Audit Agent Specification (PORTS)**: [`AGENT.md`](AGENT.md)
